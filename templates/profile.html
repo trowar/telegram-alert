@@ -1,38 +1,38 @@
 {% extends "_shell.html" %}
 
-{% block page_title %}用户设置{% endblock %}
+{% block page_title %}&#29992;&#25143;&#35774;&#32622;{% endblock %}
 
 {% block header_meta %}
-<div class="header-chip">当前账号：{{ current_user.username }}</div>
+<div class="header-chip">&#24403;&#21069;&#36134;&#21495;&#65306;{{ current_user.username }}</div>
 {% endblock %}
 
 {% block content %}
 <section class="panel panel-form">
   <div class="panel-header">
     <div>
-      <h3>修改密码</h3>
-      <p>首次登录建议尽快修改默认密码。新密码保存后，下次登录会立即生效。</p>
+      <h3>&#20462;&#25913;&#23494;&#30721;</h3>
+      <p>&#39318;&#27425;&#30331;&#24405;&#24314;&#35758;&#23613;&#24555;&#20462;&#25913;&#40664;&#35748;&#23494;&#30721;&#12290;&#26032;&#23494;&#30721;&#20445;&#23384;&#21518;&#65292;&#19979;&#27425;&#30331;&#24405;&#20250;&#31435;&#21363;&#29983;&#25928;&#12290;</p>
     </div>
   </div>
 
   <form method="post" action="/profile/password" class="settings-grid">
     <label class="field">
-      <span>当前密码</span>
+      <span>&#24403;&#21069;&#23494;&#30721;</span>
       <input type="password" name="current_password" required>
     </label>
 
     <label class="field">
-      <span>新密码</span>
+      <span>&#26032;&#23494;&#30721;</span>
       <input type="password" name="new_password" required>
     </label>
 
     <label class="field">
-      <span>确认新密码</span>
+      <span>&#30830;&#35748;&#26032;&#23494;&#30721;</span>
       <input type="password" name="confirm_password" required>
     </label>
 
     <div class="form-actions">
-      <button type="submit" class="primary-button">更新密码</button>
+      <button type="submit" class="primary-button">&#26356;&#26032;&#23494;&#30721;</button>
     </div>
   </form>
 </section>

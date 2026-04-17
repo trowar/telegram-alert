@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from datetime import datetime, timezone
 import json
 from typing import Any
 
@@ -14,14 +15,14 @@ from .db import (
     add_robot,
     add_message,
     authenticate_user,
+    delete_robot,
     get_message,
     get_robot,
     get_robot_by_slug,
-    list_robots,
     get_user_by_id,
     init_db,
     list_messages,
-    regenerate_robot_slug,
+    list_robots,
     update_message_delivery_result,
     update_robot,
     update_user_password,
@@ -36,7 +37,7 @@ from .storage import (
 )
 from .telegram import send_telegram_message
 
-app = FastAPI(title="Aliyun Alert Admin", version="1.0.0")
+app = FastAPI(title="Telegram\u544a\u8b66\u673a\u5668\u4eba", version="1.0.0")
 app.add_middleware(SessionMiddleware, secret_key=settings.session_secret, same_site="lax")
 app.mount("/static", StaticFiles(directory=settings.static_dir), name="static")
 templates = Jinja2Templates(directory=str(settings.templates_dir))
@@ -182,6 +183,7 @@ async def messages_page(request: Request) -> Response:
     user = _require_user(request)
     if user is None:
         return _redirect("/login")
+    manual_send_open = request.query_params.get("manual_send", "").strip() == "1"
     return templates.TemplateResponse(
         request,
         "messages.html",
@@ -190,6 +192,27 @@ async def messages_page(request: Request) -> Response:
             "messages",
             current_user=user,
             messages=list_messages(),
+            manual_send_open=manual_send_open,
+        ),
+    )
+
+
+@app.get("/guide/aliyun-robot-config", response_class=HTMLResponse)
+async def guide_aliyun_robot_config_page(request: Request) -> Response:
+    user = _require_user(request)
+    if user is None:
+        return _redirect("/login")
+
+    robots = [_robot_with_links(request, robot) for robot in list_robots()]
+    return templates.TemplateResponse(
+        request,
+        "guide_aliyun_robot.html",
+        _template_context(
+            request,
+            "guide",
+            current_user=user,
+            guide_page="aliyun-robot-config",
+            robots=robots,
         ),
     )
 
@@ -217,6 +240,40 @@ async def retry_message(message_id: int, request: Request) -> Response:
         _set_flash(request, "success", "消息已重新发送成功。")
     else:
         _set_flash(request, "error", "重新发送已执行，但仍有失败，请查看失败日志。")
+
+    return _redirect("/messages")
+
+
+@app.post("/messages/manual-send")
+async def manual_send_message(request: Request) -> Response:
+    if _require_user(request) is None:
+        return _redirect("/login")
+
+    form = await request.form()
+    content = str(form.get("content", "")).strip()
+    if not content:
+        _set_flash(request, "error", "\u8bf7\u8f93\u5165\u8981\u53d1\u9001\u7684\u6d88\u606f\u5185\u5bb9\u3002")
+        return _redirect("/messages?manual_send=1")
+
+    robots = list_robots()
+    forwarded, forward_status, success_count = _deliver_message_to_robots(content, robots)
+    add_message(
+        capture_id=None,
+        source_ip="manual",
+        msgtype="manual",
+        content=content,
+        verification_code="",
+        raw_payload={"manual": True, "path": "/messages/manual-send"},
+        telegram_forwarded=forwarded,
+        telegram_status=forward_status,
+        forwarded_robot_count=success_count,
+        received_at=datetime.now(timezone.utc).isoformat(),
+    )
+
+    if forwarded:
+        _set_flash(request, "success", "\u624b\u52a8\u6d88\u606f\u5df2\u53d1\u9001\u6210\u529f\u3002")
+    else:
+        _set_flash(request, "error", "\u624b\u52a8\u6d88\u606f\u5df2\u6267\u884c\uff0c\u4f46\u4ecd\u6709\u5931\u8d25\uff0c\u8bf7\u67e5\u770b\u5931\u8d25\u65e5\u5fd7\u3002")
 
     return _redirect("/messages")
 
@@ -285,13 +342,18 @@ async def settings_update_robot(robot_id: int, request: Request) -> Response:
     return _redirect("/settings")
 
 
-@app.post("/settings/robots/{robot_id}/regenerate-link")
-async def settings_regenerate_robot_link(robot_id: int, request: Request) -> Response:
+@app.post("/settings/robots/{robot_id}/delete")
+async def settings_delete_robot(robot_id: int, request: Request) -> Response:
     if _require_user(request) is None:
         return _redirect("/login")
 
-    regenerate_robot_slug(robot_id)
-    _set_flash(request, "success", "短链接已重新生成。")
+    robot = get_robot(robot_id)
+    if robot is None:
+        _set_flash(request, "error", "\u673a\u5668\u4eba\u4e0d\u5b58\u5728\u3002")
+        return _redirect("/settings")
+
+    delete_robot(robot_id)
+    _set_flash(request, "success", "\u673a\u5668\u4eba\u5df2\u5220\u9664\u3002")
     return _redirect("/settings")
 
 

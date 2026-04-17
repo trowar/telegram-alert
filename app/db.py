@@ -1,8 +1,9 @@
 from __future__ import annotations
 
 from datetime import datetime, timezone
+import hashlib
+import hmac
 import json
-import secrets
 import sqlite3
 from typing import Any
 
@@ -49,8 +50,33 @@ def _mask_token(bot_token: str) -> str:
     return f"{bot_token[:8]}...{bot_token[-6:]}"
 
 
-def _generate_slug() -> str:
-    return secrets.token_urlsafe(6).replace("-", "").replace("_", "")[:8].lower()
+def _slug_candidates(bot_token: str) -> list[str]:
+    digest = hmac.new(
+        settings.session_secret.encode("utf-8"),
+        bot_token.encode("utf-8"),
+        hashlib.sha256,
+    ).hexdigest()
+    lengths = (8, 12, 16, 24, len(digest))
+    return [digest[:length] for length in lengths]
+
+
+def _build_robot_slug(
+    connection: sqlite3.Connection,
+    bot_token: str,
+    current_robot_id: int | None = None,
+) -> str:
+    for slug in _slug_candidates(bot_token):
+        existing = connection.execute(
+            "SELECT id, bot_token FROM robots WHERE webhook_slug = ?",
+            (slug,),
+        ).fetchone()
+        if existing is None or existing["id"] == current_robot_id:
+            return slug
+
+        if existing["bot_token"] == bot_token:
+            return slug
+
+    raise RuntimeError("Unable to derive a unique webhook slug for robot")
 
 
 def init_db() -> None:
@@ -137,7 +163,12 @@ def init_db() -> None:
                 INSERT OR IGNORE INTO robots (bot_token, webhook_slug, created_at, updated_at)
                 VALUES (?, ?, ?, ?)
                 """,
-                (settings.telegram_bot_token, _create_unique_slug(connection), now, now),
+                (
+                    settings.telegram_bot_token,
+                    _build_robot_slug(connection, settings.telegram_bot_token),
+                    now,
+                    now,
+                ),
             )
 
         legacy_token = connection.execute(
@@ -146,12 +177,18 @@ def init_db() -> None:
         ).fetchone()
         if legacy_token and legacy_token["value"].strip():
             now = _utc_now()
+            cleaned_legacy_token = legacy_token["value"].strip()
             connection.execute(
                 """
                 INSERT OR IGNORE INTO robots (bot_token, webhook_slug, created_at, updated_at)
                 VALUES (?, ?, ?, ?)
                 """,
-                (legacy_token["value"].strip(), _create_unique_slug(connection), now, now),
+                (
+                    cleaned_legacy_token,
+                    _build_robot_slug(connection, cleaned_legacy_token),
+                    now,
+                    now,
+                ),
             )
 
         legacy_chat = connection.execute(
@@ -178,12 +215,19 @@ def init_db() -> None:
                                 (robot["id"], chat_id, now),
                             )
 
-        robot_rows = connection.execute("SELECT id, webhook_slug FROM robots").fetchall()
+        robot_rows = connection.execute(
+            """
+            SELECT id, bot_token, webhook_slug
+            FROM robots
+            ORDER BY id ASC
+            """
+        ).fetchall()
         for robot in robot_rows:
             if not robot["webhook_slug"]:
+                computed_slug = _build_robot_slug(connection, robot["bot_token"], robot["id"])
                 connection.execute(
-                    "UPDATE robots SET webhook_slug = ? WHERE id = ?",
-                    (_create_unique_slug(connection), robot["id"]),
+                    "UPDATE robots SET webhook_slug = ?, updated_at = ? WHERE id = ?",
+                    (computed_slug, now, robot["id"]),
                 )
 
 
@@ -246,18 +290,9 @@ def _robot_from_row(connection: sqlite3.Connection, row: sqlite3.Row) -> dict[st
         "chat_ids_text": "\n".join(chat_ids),
         "created_at": row["created_at"],
         "updated_at": row["updated_at"],
+        "created_at_display": _format_display_timestamp(row["created_at"]),
+        "updated_at_display": _format_display_timestamp(row["updated_at"]),
     }
-
-
-def _create_unique_slug(connection: sqlite3.Connection) -> str:
-    while True:
-        slug = _generate_slug()
-        existing = connection.execute(
-            "SELECT id FROM robots WHERE webhook_slug = ?",
-            (slug,),
-        ).fetchone()
-        if existing is None:
-            return slug
 
 
 def list_robots() -> list[dict[str, Any]]:
@@ -316,7 +351,7 @@ def add_robot(bot_token: str, chat_ids_text: str) -> None:
             INSERT OR IGNORE INTO robots (bot_token, webhook_slug, created_at, updated_at)
             VALUES (?, ?, ?, ?)
             """,
-            (cleaned, _create_unique_slug(connection), now, now),
+            (cleaned, _build_robot_slug(connection, cleaned), now, now),
         )
 
         if cursor.lastrowid:
@@ -363,18 +398,10 @@ def update_robot(robot_id: int, bot_token: str, chat_ids_text: str) -> None:
             )
 
 
-def regenerate_robot_slug(robot_id: int) -> str:
+def delete_robot(robot_id: int) -> None:
     with _connect() as connection:
-        slug = _create_unique_slug(connection)
-        connection.execute(
-            """
-            UPDATE robots
-            SET webhook_slug = ?, updated_at = ?
-            WHERE id = ?
-            """,
-            (slug, _utc_now(), robot_id),
-        )
-        return slug
+        connection.execute("DELETE FROM robot_chats WHERE robot_id = ?", (robot_id,))
+        connection.execute("DELETE FROM robots WHERE id = ?", (robot_id,))
 
 
 def add_message(

@@ -1,21 +1,21 @@
 {% extends "_shell.html" %}
 
-{% block page_title %}系统设置{% endblock %}
+{% block page_title %}Telegram &#26426;&#22120;&#20154;&#37197;&#32622;{% endblock %}
 
 {% block header_meta %}
 <details class="robot-adder">
-  <summary class="primary-button button-summary">添加机器人</summary>
+  <summary class="primary-button button-summary">&#28155;&#21152;&#26426;&#22120;&#20154;</summary>
   <form method="post" action="/settings/robots" class="robot-inline-form robot-grid-form">
     <label class="field compact-field">
       <span>Bot Token</span>
-      <input type="text" name="bot_token" placeholder="输入 Bot Token" required>
+      <input type="text" name="bot_token" placeholder="&#36755;&#20837; Bot Token" required>
     </label>
     <label class="field compact-field">
-      <span>群组 ID</span>
-      <textarea name="chat_ids_text" rows="4" placeholder="每行一个群组 ID，例如&#10;-1001234567890&#10;-5099241974" required></textarea>
-      <small class="field-hint">可换行保存多个群组 ID，每行一个。</small>
+      <span>&#32676;&#32452; ID</span>
+      <textarea name="chat_ids_text" rows="4" placeholder="&#27599;&#34892;&#19968;&#20010;&#32676;&#32452; ID&#65292;&#20363;&#22914;&#10;-1001234567890&#10;-5099241974" required></textarea>
+      <small class="field-hint">&#21487;&#20197;&#25442;&#34892;&#20445;&#23384;&#22810;&#20010;&#32676;&#32452; ID&#65292;&#27599;&#34892;&#19968;&#20010;&#12290;</small>
     </label>
-    <button type="submit" class="primary-button">保存机器人</button>
+    <button type="submit" class="primary-button">&#20445;&#23384;&#26426;&#22120;&#20154;</button>
   </form>
 </details>
 {% endblock %}
@@ -23,23 +23,16 @@
 {% block content %}
 <div class="settings-stack">
   <section class="panel">
-    <div class="panel-header panel-header-inline">
-      <div>
-        <h3>机器人列表</h3>
-        <p>一个 Bot Token 可以对应多个群组 ID。消息到达后，会按机器人和群组逐个转发。</p>
-      </div>
-      <span class="header-chip">{{ robots|length }} 个机器人</span>
-    </div>
-
     <div class="table-wrap">
       <table class="message-table">
         <thead>
           <tr>
             <th>ID</th>
             <th>Bot Token</th>
-            <th>群组 ID</th>
-            <th>更新时间</th>
-            <th>操作</th>
+            <th>&#32676;&#32452; ID</th>
+            <th>&#30701;&#38142;&#25509;</th>
+            <th>&#26356;&#26032;&#26102;&#38388;</th>
+            <th>&#25805;&#20316;</th>
           </tr>
         </thead>
         <tbody>
@@ -51,29 +44,22 @@
               {% for chat_id in robot.chat_ids %}
               <div class="mono group-id-line">{{ chat_id }}</div>
               {% else %}
-              <div class="empty-inline">未配置群组 ID</div>
+              <div class="empty-inline">&#26410;&#37197;&#32622;&#32676;&#32452; ID</div>
               {% endfor %}
             </td>
-            <td class="mono">{{ robot.updated_at }}</td>
-            <td>
+            <td class="mono guide-link-cell">
+              <a href="{{ robot.short_webhook_url }}" target="_blank" class="guide-inline-link">{{ robot.short_webhook_url }}</a>
+            </td>
+            <td class="mono">{{ robot.updated_at_display }}</td>
+            <td class="robot-action-cell">
               <div class="table-action-stack">
-                <button
-                  type="button"
-                  class="table-link-button table-link-copy"
-                  data-copy-text="{{ robot.short_webhook_url }}"
-                >
-                  短链接
-                </button>
-                <a href="/settings?edit_robot={{ robot.id }}" class="table-link-button">编辑</a>
-                <form method="post" action="/settings/robots/{{ robot.id }}/regenerate-link">
-                  <button type="submit" class="table-link-button table-link-muted">短链重置</button>
-                </form>
+                <a href="/settings?edit_robot={{ robot.id }}" class="table-link-button">&#32534;&#36753;</a>
               </div>
             </td>
           </tr>
           {% else %}
           <tr>
-            <td colspan="5" class="empty-state">还没有添加机器人。点击右上角“添加机器人”，输入 Bot Token 和群组 ID 后会按行显示在这里。</td>
+            <td colspan="6" class="empty-state">&#36824;&#27809;&#26377;&#28155;&#21152;&#26426;&#22120;&#20154;&#12290;&#28857;&#20987;&#21491;&#19978;&#35282;&#8220;&#28155;&#21152;&#26426;&#22120;&#20154;&#8221;&#65292;&#24405;&#20837; Bot Token &#21644;&#32676;&#32452; ID &#21518;&#20250;&#26174;&#31034;&#22312;&#36825;&#37324;&#12290;</td>
           </tr>
           {% endfor %}
         </tbody>
@@ -83,85 +69,75 @@
 </div>
 
 {% if edit_robot %}
-<div class="modal-backdrop">
+<div class="modal-backdrop" data-modal-backdrop>
   <section class="modal-card" role="dialog" aria-modal="true" aria-labelledby="edit-robot-title">
     <div class="panel-header panel-header-inline modal-header">
       <div>
-        <h3 id="edit-robot-title">编辑机器人</h3>
-        <p>在弹出窗口中修改 Bot Token，并按行维护多个群组 ID。</p>
+        <h3 id="edit-robot-title">&#32534;&#36753;&#26426;&#22120;&#20154;</h3>
+        <p>&#22312;&#24377;&#31383;&#20013;&#20462;&#25913; Bot Token&#65292;&#24182;&#25353;&#34892;&#32500;&#25252;&#22810;&#20010;&#32676;&#32452; ID&#12290;</p>
       </div>
-      <a href="/settings" class="ghost-link">关闭</a>
+      <a href="/settings" class="ghost-link" data-modal-close>&#20851;&#38381;</a>
     </div>
 
     <form method="post" action="/settings/robots/{{ edit_robot.id }}" class="settings-grid modal-form">
       <label class="field">
-        <span>当前 Bot Token</span>
+        <span>&#24403;&#21069; Bot Token</span>
         <div class="masked-token mono">{{ edit_robot.masked_bot_token }}</div>
       </label>
       <label class="field">
-        <span>新的 Bot Token</span>
-        <input type="password" name="bot_token" value="" placeholder="留空则保持当前 token 不变">
-        <small class="field-hint">默认不明文显示完整 token。只有输入新 token 时才会更新。</small>
+        <span>&#26032;&#30340; Bot Token</span>
+        <input type="password" name="bot_token" value="" placeholder="&#30041;&#31354;&#21017;&#20445;&#25345;&#24403;&#21069; token &#19981;&#21464;">
+        <small class="field-hint">&#20986;&#20110;&#23433;&#20840;&#32771;&#34385;&#65292;&#31995;&#32479;&#19981;&#20250;&#26126;&#25991;&#26174;&#31034;&#23436;&#25972; token&#12290;&#36825;&#37324;&#21482;&#20250;&#26356;&#26032;&#21457;&#36865;&#30446;&#26631;&#65292;&#19981;&#20250;&#25913;&#21464;&#24050;&#29983;&#25104;&#30340;&#30701;&#38142;&#25509;&#12290;</small>
       </label>
       <label class="field">
-        <span>群组 ID</span>
-        <textarea name="chat_ids_text" rows="6" placeholder="每行一个群组 ID" required>{{ edit_robot.chat_ids_text }}</textarea>
-        <small class="field-hint">可换行保存多个群组 ID，每行一个。</small>
+        <span>&#32676;&#32452; ID</span>
+        <textarea name="chat_ids_text" rows="6" placeholder="&#27599;&#34892;&#19968;&#20010;&#32676;&#32452; ID" required>{{ edit_robot.chat_ids_text }}</textarea>
+        <small class="field-hint">&#21487;&#20197;&#25442;&#34892;&#20445;&#23384;&#22810;&#20010;&#32676;&#32452; ID&#65292;&#27599;&#34892;&#19968;&#20010;&#12290;</small>
       </label>
-      <div class="form-actions">
-        <button type="submit" class="primary-button">保存修改</button>
+      <div class="form-actions form-actions-split">
+        <button type="submit" class="primary-button">&#20445;&#23384;&#20462;&#25913;</button>
+        <button type="submit" form="delete-robot-form" class="danger-button" onclick="return confirm('&#30830;&#35748;&#21024;&#38500;&#36825;&#20010;&#26426;&#22120;&#20154;&#21527;&#65311;&#21024;&#38500;&#21518;&#30701;&#38142;&#25509;&#23558;&#22833;&#25928;&#12290;');">&#21024;&#38500;&#26426;&#22120;&#20154;</button>
       </div>
     </form>
+
+    <form id="delete-robot-form" method="post" action="/settings/robots/{{ edit_robot.id }}/delete"></form>
 
     <div class="subpanel modal-subpanel">
       <div class="subpanel-row">
         <div>
-          <h4>当前短链接</h4>
-          <p>阿里云可以把这个短地址直接配置到对应机器人上，实现不同链接进不同机器人。</p>
+          <h4>&#24403;&#21069;&#30701;&#38142;&#25509;</h4>
+          <p>&#36825;&#20010;&#22320;&#22336;&#26159;&#26426;&#22120;&#20154;&#31532;&#19968;&#27425;&#21019;&#24314;&#26102;&#65292;&#26681;&#25454;&#24403;&#26102;&#30340; Bot Token &#29983;&#25104;&#30340;&#12290;&#21518;&#38754;&#20877;&#20462;&#25913; Token&#65292;&#36825;&#20010;&#30701;&#38142;&#25509;&#20063;&#20250;&#20445;&#25345;&#19981;&#21464;&#12290;</p>
         </div>
         <div class="subpanel-actions">
-          <a href="{{ edit_robot.short_webhook_url }}" target="_blank" class="ghost-link">打开链接</a>
-          <form method="post" action="/settings/robots/{{ edit_robot.id }}/regenerate-link">
-            <button type="submit" class="ghost-button">重新生成</button>
-          </form>
+          <a href="{{ edit_robot.short_webhook_url }}" target="_blank" class="ghost-link">&#25171;&#24320;&#38142;&#25509;</a>
         </div>
       </div>
       <div class="link-box mono">{{ edit_robot.short_webhook_url }}</div>
     </div>
   </section>
 </div>
-{% endif %}
 
 <script>
-  document.querySelectorAll('.table-link-copy').forEach((button) => {
-    button.addEventListener('click', async () => {
-      const text = button.dataset.copyText || '';
-      const originalText = button.textContent;
+  (() => {
+    const closeUrl = '/settings';
+    const backdrop = document.querySelector('[data-modal-backdrop]');
+    const closeModal = () => {
+      window.location.href = closeUrl;
+    };
 
-      try {
-        if (navigator.clipboard && window.isSecureContext) {
-          await navigator.clipboard.writeText(text);
-        } else {
-          const temp = document.createElement('textarea');
-          temp.value = text;
-          temp.style.position = 'fixed';
-          temp.style.opacity = '0';
-          document.body.appendChild(temp);
-          temp.focus();
-          temp.select();
-          document.execCommand('copy');
-          document.body.removeChild(temp);
-        }
-
-        button.textContent = '已复制';
-      } catch (error) {
-        button.textContent = '复制失败';
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        closeModal();
       }
-
-      window.setTimeout(() => {
-        button.textContent = originalText;
-      }, 1400);
     });
-  });
+
+    backdrop?.addEventListener('click', (event) => {
+      if (event.target === backdrop) {
+        closeModal();
+      }
+    });
+  })();
 </script>
+{% endif %}
 {% endblock %}

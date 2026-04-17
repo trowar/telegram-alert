@@ -1,0 +1,83 @@
+<svg width="873" height="980" viewBox="0 0 873 980" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <rect width="873" height="980" fill="#F7F7F7"/>
+  <rect x="1" y="1" width="871" height="978" fill="white" stroke="#D7DCE3"/>
+  <text x="26" y="36" fill="#111111" font-family="Microsoft YaHei, Arial, sans-serif" font-size="18">添加机器人</text>
+
+  <text x="26" y="95" fill="#A12A2A" font-family="Microsoft YaHei, Arial, sans-serif" font-size="18">*</text>
+  <text x="38" y="95" fill="#111111" font-family="Microsoft YaHei, Arial, sans-serif" font-size="18">机器人平台</text>
+  <rect x="164" y="61" width="685" height="42" rx="2" fill="white" stroke="#C8CDD4"/>
+  <rect x="150" y="71" width="160" height="43" fill="none" stroke="#FF4D4F" stroke-width="4"/>
+  <text x="177" y="95" fill="#111111" font-family="Microsoft YaHei, Arial, sans-serif" font-size="18">自定义</text>
+  <path d="M821 81L831 91L841 81" stroke="#7F8A97" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <text x="26" y="145" fill="#A12A2A" font-family="Microsoft YaHei, Arial, sans-serif" font-size="18">*</text>
+  <text x="38" y="145" fill="#111111" font-family="Microsoft YaHei, Arial, sans-serif" font-size="18">机器人名称</text>
+  <rect x="164" y="126" width="685" height="31" fill="none" stroke="#FF4D4F" stroke-width="2"/>
+  <text x="177" y="148" fill="#888888" font-family="Microsoft YaHei, Arial, sans-serif" font-size="14">名称必须为 2 - 12字符；包括汉字、英文、数字</text>
+  <text x="164" y="175" fill="#FF4D4F" font-family="Microsoft YaHei, Arial, sans-serif" font-size="14">名称必须为2 - 12字符；包括汉字、英文、数字</text>
+
+  <text x="26" y="221" fill="#A12A2A" font-family="Microsoft YaHei, Arial, sans-serif" font-size="18">*</text>
+  <text x="38" y="221" fill="#111111" font-family="Microsoft YaHei, Arial, sans-serif" font-size="18">webhook地址</text>
+  <rect x="164" y="197" width="685" height="80" fill="none" stroke="#FF4D4F" stroke-width="2"/>
+  <text x="177" y="222" fill="#888888" font-family="Microsoft YaHei, Arial, sans-serif" font-size="14">请输入内容</text>
+  <text x="164" y="297" fill="#FF4D4F" font-family="Microsoft YaHei, Arial, sans-serif" font-size="14">请输入有效的 HTTP或HTTPS URL，最长不超过256个字符</text>
+
+  <text x="26" y="346" fill="#A12A2A" font-family="Microsoft YaHei, Arial, sans-serif" font-size="18">*</text>
+  <text x="38" y="346" fill="#111111" font-family="Microsoft YaHei, Arial, sans-serif" font-size="18">数据格式</text>
+
+  <rect x="147" y="307" width="233" height="53" fill="none" stroke="#FF4D4F" stroke-width="4"/>
+  <rect x="164" y="315" width="220" height="157" fill="white" stroke="#C8CDD4"/>
+  <circle cx="180" cy="340" r="7" fill="white" stroke="#1B76E5" stroke-width="2"/>
+  <circle cx="180" cy="340" r="3.5" fill="#1B76E5"/>
+  <text x="198" y="345" fill="#111111" font-family="Microsoft YaHei, Arial, sans-serif" font-size="17">格式A（典型应用：钉钉）</text>
+  <rect x="173" y="358" width="194" height="102" fill="#F0F5FB"/>
+  <text x="178" y="381" fill="#0C2340" font-family="Consolas, monospace" font-size="12">{</text>
+  <text x="192" y="397" fill="#0C2340" font-family="Consolas, monospace" font-size="12">"text": {</text>
+  <text x="208" y="413" fill="#0C2340" font-family="Consolas, monospace" font-size="12">"content": "${content}"</text>
+  <text x="192" y="429" fill="#0C2340" font-family="Consolas, monospace" font-size="12">},</text>
+  <text x="192" y="445" fill="#0C2340" font-family="Consolas, monospace" font-size="12">"msgtype": "text"</text>
+  <text x="178" y="461" fill="#0C2340" font-family="Consolas, monospace" font-size="12">}</text>
+
+  <rect x="396" y="315" width="220" height="157" fill="white" stroke="#C8CDD4"/>
+  <circle cx="412" cy="340" r="7" fill="white" stroke="#7F8A97" stroke-width="2"/>
+  <text x="430" y="345" fill="#111111" font-family="Microsoft YaHei, Arial, sans-serif" font-size="17">格式B（典型应用：飞书）</text>
+  <rect x="405" y="358" width="194" height="102" fill="#F7FAFD"/>
+  <text x="410" y="381" fill="#0C2340" font-family="Consolas, monospace" font-size="12">{</text>
+  <text x="424" y="397" fill="#0C2340" font-family="Consolas, monospace" font-size="12">"msg_type": "text",</text>
+  <text x="424" y="413" fill="#0C2340" font-family="Consolas, monospace" font-size="12">"content": {</text>
+  <text x="440" y="429" fill="#0C2340" font-family="Consolas, monospace" font-size="12">"text": "${content}"</text>
+  <text x="424" y="445" fill="#0C2340" font-family="Consolas, monospace" font-size="12">}</text>
+  <text x="410" y="461" fill="#0C2340" font-family="Consolas, monospace" font-size="12">}</text>
+
+  <rect x="629" y="315" width="220" height="157" fill="white" stroke="#C8CDD4"/>
+  <circle cx="645" cy="340" r="7" fill="white" stroke="#7F8A97" stroke-width="2"/>
+  <text x="663" y="345" fill="#111111" font-family="Microsoft YaHei, Arial, sans-serif" font-size="17">格式C（典型应用：Slack）</text>
+  <rect x="638" y="358" width="194" height="102" fill="#F7FAFD"/>
+  <text x="643" y="381" fill="#0C2340" font-family="Consolas, monospace" font-size="12">{</text>
+  <text x="657" y="397" fill="#0C2340" font-family="Consolas, monospace" font-size="12">"text": "${content}"</text>
+  <text x="643" y="413" fill="#0C2340" font-family="Consolas, monospace" font-size="12">}</text>
+
+  <text x="164" y="489" fill="#64748B" font-family="Microsoft YaHei, Arial, sans-serif" font-size="14">使用 HTTP POST 请求，Content-Type 为 application/json</text>
+
+  <text x="26" y="557" fill="#111111" font-family="Microsoft YaHei, Arial, sans-serif" font-size="18">签名混淆字符串</text>
+  <circle cx="128" cy="551" r="8" fill="#FFFFFF" stroke="#A8B0BA"/>
+  <text x="125.5" y="556" fill="#7B8592" font-family="Arial, sans-serif" font-size="12">i</text>
+  <rect x="164" y="541" width="685" height="31" rx="2" fill="white" stroke="#1B76E5" stroke-width="2"/>
+  <text x="177" y="562" fill="#888888" font-family="Microsoft YaHei, Arial, sans-serif" font-size="14">请输入不超过64个字符的英文或数字（支持大小写）</text>
+  <text x="814" y="562" fill="#1B76E5" font-family="Microsoft YaHei, Arial, sans-serif" font-size="14">复制</text>
+  <text x="164" y="593" fill="#1B76E5" font-family="Microsoft YaHei, Arial, sans-serif" font-size="14">自动生成字符串</text>
+
+  <text x="26" y="634" fill="#A12A2A" font-family="Microsoft YaHei, Arial, sans-serif" font-size="18">*</text>
+  <text x="38" y="634" fill="#111111" font-family="Microsoft YaHei, Arial, sans-serif" font-size="18">机器人校验</text>
+  <rect x="164" y="613" width="458" height="31" fill="#FAFAFA" stroke="#C8CDD4"/>
+  <text x="177" y="634" fill="#888888" font-family="Microsoft YaHei, Arial, sans-serif" font-size="14">请输入验证码，只修改名称时无需校验</text>
+  <rect x="629" y="613" width="220" height="31" fill="#E7EBF0"/>
+  <text x="709" y="634" fill="#FFFFFF" font-family="Microsoft YaHei, Arial, sans-serif" font-size="14">发送验证码</text>
+  <text x="164" y="665" fill="#888888" font-family="Microsoft YaHei, Arial, sans-serif" font-size="14">发送后请在配置的webhook地址中查看验证码</text>
+
+  <rect x="1" y="920" width="871" height="60" fill="#FAFAFA" stroke="#E4E7EC"/>
+  <rect x="28" y="939" width="74" height="32" rx="2" fill="#1469D9"/>
+  <text x="51" y="960" fill="#FFFFFF" font-family="Microsoft YaHei, Arial, sans-serif" font-size="16">确定</text>
+  <rect x="112" y="939" width="74" height="32" rx="2" fill="#FFFFFF" stroke="#C8CDD4"/>
+  <text x="135" y="960" fill="#111111" font-family="Microsoft YaHei, Arial, sans-serif" font-size="16">取消</text>
+</svg>

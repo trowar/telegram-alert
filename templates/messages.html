@@ -1,57 +1,242 @@
 {% extends "_shell.html" %}
 
-{% block page_title %}消息列表{% endblock %}
+{% block page_title %}&#28040;&#24687;&#21015;&#34920;{% endblock %}
 
 {% block header_meta %}
-<div class="header-chip">{{ messages|length }} 条最新消息</div>
+<a href="/messages?manual_send=1" class="primary-button">&#25163;&#21160;&#21457;&#36865;&#28040;&#24687;</a>
 {% endblock %}
 
 {% block content %}
 <section class="panel">
-  <div class="panel-header">
-    <div>
-      <h3>收到的消息</h3>
-      <p>按时间倒序展示。失败记录可以展开查看日志，并直接重新发送。</p>
-    </div>
-  </div>
-
   <div class="table-wrap">
-    <table class="message-table">
+    <table class="message-table compact-message-table">
       <thead>
         <tr>
-          <th>时间</th>
-          <th>消息内容</th>
-          <th>发送状态</th>
+          <th>&#26102;&#38388;</th>
+          <th>&#28040;&#24687;&#20869;&#23481;</th>
+          <th class="message-status-head">&#21457;&#36865;&#29366;&#24577;</th>
         </tr>
       </thead>
       <tbody>
         {% for item in messages %}
         <tr>
-          <td class="mono">{{ item.received_at_display }}</td>
-          <td class="message-content">{{ item.content }}</td>
+          <td class="mono message-time-cell">{{ item.received_at_display }}</td>
+          <td class="message-content-cell">
+            <button
+              type="button"
+              class="message-preview-button"
+              data-message-open
+              data-message-content="{{ item.content }}"
+            >
+              {{ item.content }}
+            </button>
+          </td>
           <td class="message-status-cell">
             {% if item.telegram_forwarded %}
-            <span class="status-pill status-ok">成功</span>
+            <span class="status-pill status-ok">&#25104;&#21151;</span>
             {% else %}
-            <details class="failure-details">
-              <summary class="status-pill status-warn">失败</summary>
-              <div class="failure-box">
-                <div class="failure-log mono">{{ item.telegram_status or "无失败日志" }}</div>
-                <form method="post" action="/messages/{{ item.id }}/retry">
-                  <button type="submit" class="table-link-button retry-button">重新发送</button>
-                </form>
-              </div>
-            </details>
+            <button
+              type="button"
+              class="status-pill status-warn failure-open-button"
+              data-failure-open
+              data-failure-log="{{ item.telegram_status or '&#26080;&#22833;&#36133;&#26085;&#24535;' }}"
+              data-retry-url="/messages/{{ item.id }}/retry"
+            >
+              &#22833;&#36133;
+            </button>
             {% endif %}
           </td>
         </tr>
         {% else %}
         <tr>
-          <td colspan="3" class="empty-state">还没有收到消息。等阿里云下一次回调后，这里会自动出现新记录。</td>
+          <td colspan="3" class="empty-state">&#36824;&#27809;&#26377;&#25910;&#21040;&#28040;&#24687;&#12290;&#31561;&#38463;&#37324;&#20113;&#19979;&#19968;&#27425;&#22238;&#35843;&#21518;&#65292;&#36825;&#37324;&#20250;&#33258;&#21160;&#20986;&#29616;&#26032;&#35760;&#24405;&#12290;</td>
         </tr>
         {% endfor %}
       </tbody>
     </table>
   </div>
 </section>
+
+<div class="modal-backdrop" data-message-modal hidden>
+  <section class="modal-card" role="dialog" aria-modal="true" aria-labelledby="message-modal-title">
+    <div class="panel-header panel-header-inline modal-header">
+      <div>
+        <h3 id="message-modal-title">&#23436;&#25972;&#28040;&#24687;&#20869;&#23481;</h3>
+      </div>
+      <button type="button" class="modal-close-x" aria-label="Close" data-message-close>&times;</button>
+    </div>
+
+    <div class="subpanel modal-subpanel">
+      <div class="message-modal-body mono" data-message-content-output></div>
+    </div>
+  </section>
+</div>
+
+<div class="modal-backdrop" data-failure-modal hidden>
+  <section class="modal-card" role="dialog" aria-modal="true" aria-labelledby="failure-modal-title">
+    <div class="panel-header panel-header-inline modal-header">
+      <div>
+        <h3 id="failure-modal-title">&#21457;&#36865;&#22833;&#36133;&#26085;&#24535;</h3>
+        <p>&#36825;&#37324;&#26174;&#31034; Telegram &#36716;&#21457;&#26102;&#36820;&#22238;&#30340;&#32467;&#26524;&#12290;&#21487;&#20197;&#30452;&#25509;&#28857;&#20987;&#19979;&#38754;&#30340;&#25353;&#38062;&#37325;&#26032;&#21457;&#36865;&#12290;</p>
+      </div>
+      <button type="button" class="modal-close-x" aria-label="Close" data-failure-close>&times;</button>
+    </div>
+
+    <div class="subpanel modal-subpanel">
+      <div class="failure-box failure-modal-box">
+        <div class="failure-log mono" data-failure-log-output></div>
+        <form method="post" action="" data-failure-retry-form>
+          <button type="submit" class="table-link-button retry-button">&#37325;&#26032;&#21457;&#36865;</button>
+        </form>
+      </div>
+    </div>
+  </section>
+</div>
+
+{% if manual_send_open %}
+<div class="modal-backdrop" data-modal-backdrop>
+  <section class="modal-card" role="dialog" aria-modal="true" aria-labelledby="manual-send-title">
+    <div class="panel-header panel-header-inline modal-header">
+      <div>
+        <h3 id="manual-send-title">&#25163;&#21160;&#21457;&#36865;&#28040;&#24687;</h3>
+        <p>&#22312;&#36825;&#37324;&#25163;&#21160;&#36755;&#20837;&#35201;&#21457;&#36865;&#30340;&#20869;&#23481;&#12290;&#25552;&#20132;&#21518;&#20250;&#21457;&#24448;&#24403;&#21069;&#24050;&#37197;&#32622;&#30340;&#25152;&#26377;&#26426;&#22120;&#20154;&#21644;&#32676;&#32452;&#12290;</p>
+      </div>
+      <button type="button" class="modal-close-x" aria-label="Close" data-manual-close>&times;</button>
+    </div>
+
+    <form method="post" action="/messages/manual-send" class="settings-grid modal-form">
+      <label class="field">
+        <span>&#28040;&#24687;&#20869;&#23481;</span>
+        <textarea name="content" rows="8" placeholder="&#36755;&#20837;&#35201;&#21457;&#36865;&#21040; Telegram &#30340;&#28040;&#24687;&#20869;&#23481;" required></textarea>
+        <small class="field-hint">&#40664;&#35748;&#20250;&#21457;&#36865;&#32473;&#24403;&#21069;&#24050;&#37197;&#32622;&#30340;&#25152;&#26377; Telegram &#26426;&#22120;&#20154;&#30446;&#26631;&#12290;</small>
+      </label>
+      <div class="form-actions">
+        <button type="submit" class="primary-button">&#21457;&#36865;&#28040;&#24687;</button>
+      </div>
+    </form>
+  </section>
+</div>
+{% endif %}
+
+<script>
+  (() => {
+    const manualCloseUrl = '/messages';
+    const messageBackdrop = document.querySelector('[data-message-modal]');
+    const manualBackdrop = document.querySelector('[data-modal-backdrop]');
+    const failureBackdrop = document.querySelector('[data-failure-modal]');
+    const messageContentOutput = document.querySelector('[data-message-content-output]');
+    const messageOpenButtons = document.querySelectorAll('[data-message-open]');
+    const messageCloseButtons = document.querySelectorAll('[data-message-close]');
+    const failureLogOutput = document.querySelector('[data-failure-log-output]');
+    const failureRetryForm = document.querySelector('[data-failure-retry-form]');
+    const failureOpenButtons = document.querySelectorAll('[data-failure-open]');
+    const failureCloseButtons = document.querySelectorAll('[data-failure-close]');
+    const manualCloseButtons = document.querySelectorAll('[data-manual-close]');
+
+    const syncModalOpenState = () => {
+      const hasOpenModal =
+        (messageBackdrop && !messageBackdrop.hidden) ||
+        (failureBackdrop && !failureBackdrop.hidden) ||
+        (manualBackdrop && !manualBackdrop.hidden);
+      document.body.classList.toggle('modal-open', Boolean(hasOpenModal));
+    };
+
+    const closeManualModal = () => {
+      window.location.href = manualCloseUrl;
+    };
+
+    const openMessageModal = (button) => {
+      if (!messageBackdrop || !messageContentOutput) {
+        return;
+      }
+      messageContentOutput.textContent = button.dataset.messageContent || '';
+      messageBackdrop.hidden = false;
+      syncModalOpenState();
+    };
+
+    const closeMessageModal = () => {
+      if (!messageBackdrop) {
+        return;
+      }
+      messageBackdrop.hidden = true;
+      syncModalOpenState();
+    };
+
+    const openFailureModal = (button) => {
+      if (!failureBackdrop || !failureLogOutput || !failureRetryForm) {
+        return;
+      }
+      failureLogOutput.textContent = button.dataset.failureLog || '';
+      failureRetryForm.action = button.dataset.retryUrl || '';
+      failureBackdrop.hidden = false;
+      syncModalOpenState();
+    };
+
+    const closeFailureModal = () => {
+      if (!failureBackdrop) {
+        return;
+      }
+      failureBackdrop.hidden = true;
+      syncModalOpenState();
+    };
+
+    document.addEventListener('keydown', (event) => {
+      if (event.key !== 'Escape') {
+        return;
+      }
+      event.preventDefault();
+      if (messageBackdrop && !messageBackdrop.hidden) {
+        closeMessageModal();
+        return;
+      }
+      if (failureBackdrop && !failureBackdrop.hidden) {
+        closeFailureModal();
+        return;
+      }
+      if (manualBackdrop) {
+        closeManualModal();
+      }
+    });
+
+    messageBackdrop?.addEventListener('click', (event) => {
+      if (event.target === messageBackdrop) {
+        closeMessageModal();
+      }
+    });
+
+    manualBackdrop?.addEventListener('click', (event) => {
+      if (event.target === manualBackdrop) {
+        closeManualModal();
+      }
+    });
+
+    failureBackdrop?.addEventListener('click', (event) => {
+      if (event.target === failureBackdrop) {
+        closeFailureModal();
+      }
+    });
+
+    messageOpenButtons.forEach((button) => {
+      button.addEventListener('click', () => openMessageModal(button));
+    });
+
+    messageCloseButtons.forEach((button) => {
+      button.addEventListener('click', closeMessageModal);
+    });
+
+    failureOpenButtons.forEach((button) => {
+      button.addEventListener('click', () => openFailureModal(button));
+    });
+
+    failureCloseButtons.forEach((button) => {
+      button.addEventListener('click', closeFailureModal);
+    });
+
+    manualCloseButtons.forEach((button) => {
+      button.addEventListener('click', closeManualModal);
+    });
+
+    syncModalOpenState();
+  })();
+</script>
 {% endblock %}

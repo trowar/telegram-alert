@@ -4,21 +4,42 @@
 <div class="app-shell">
   <aside class="sidebar">
     <div class="sidebar-brand">
-      <p class="eyebrow">Aliyun Alert</p>
-      <h1>运维消息台</h1>
+      <p class="eyebrow">Telegram&#21578;&#35686;&#26426;&#22120;&#20154;</p>
+      <h1>Telegram&#21578;&#35686;&#26426;&#22120;&#20154;</h1>
     </div>
 
     <nav class="sidebar-nav">
-      <a href="/messages" class="nav-link {% if active_page == 'messages' %}is-active{% endif %}">消息列表</a>
-      <a href="/settings" class="nav-link {% if active_page == 'settings' %}is-active{% endif %}">系统设置</a>
-      <a href="/profile" class="nav-link {% if active_page == 'profile' %}is-active{% endif %}">用户设置</a>
+      <a href="/messages" class="nav-link {% if active_page == 'messages' %}is-active{% endif %}">&#28040;&#24687;&#21015;&#34920;</a>
+
+      <div class="nav-group {% if active_page == 'guide' %}is-active is-open{% endif %}" data-nav-group>
+        <button
+          type="button"
+          class="nav-group-toggle"
+          data-nav-toggle
+          aria-expanded="{% if active_page == 'guide' %}true{% else %}false{% endif %}"
+        >
+          <span class="nav-group-title">&#20351;&#29992;&#35828;&#26126;</span>
+          <span class="nav-group-arrow" aria-hidden="true"></span>
+        </button>
+        <div class="nav-subnav">
+          <a
+            href="/guide/aliyun-robot-config"
+            class="nav-sublink {% if guide_page == 'aliyun-robot-config' %}is-active{% endif %}"
+          >
+            &#38463;&#37324;&#20113;&#26426;&#22120;&#20154;&#37197;&#32622;
+          </a>
+        </div>
+      </div>
+
+      <a href="/settings" class="nav-link {% if active_page == 'settings' %}is-active{% endif %}">Telegram &#26426;&#22120;&#20154;&#37197;&#32622;</a>
+      <a href="/profile" class="nav-link {% if active_page == 'profile' %}is-active{% endif %}">&#29992;&#25143;&#35774;&#32622;</a>
     </nav>
 
     <div class="sidebar-footer">
-      <p>当前用户</p>
+      <p>&#24403;&#21069;&#29992;&#25143;</p>
       <strong>{{ current_user.username }}</strong>
       <form method="post" action="/logout">
-        <button type="submit" class="ghost-button">退出登录</button>
+        <button type="submit" class="ghost-button">&#36864;&#20986;&#30331;&#24405;</button>
       </form>
     </div>
   </aside>
@@ -45,4 +66,32 @@
     {% block content %}{% endblock %}
   </main>
 </div>
+
+<script>
+  (() => {
+    const navGroup = document.querySelector('[data-nav-group]');
+    const navToggle = document.querySelector('[data-nav-toggle]');
+    const primaryLinks = document.querySelectorAll('.sidebar-nav > .nav-link');
+
+    if (!navGroup || !navToggle) {
+      return;
+    }
+
+    const setExpanded = (expanded) => {
+      navGroup.classList.toggle('is-open', expanded);
+      navToggle.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+    };
+
+    navToggle.addEventListener('click', () => {
+      const expanded = navToggle.getAttribute('aria-expanded') === 'true';
+      setExpanded(!expanded);
+    });
+
+    primaryLinks.forEach((link) => {
+      link.addEventListener('click', () => {
+        setExpanded(false);
+      });
+    });
+  })();
+</script>
 {% endblock %}

@@ -1,23 +1,23 @@
 {% extends "base.html" %}
 
-{% block title %}登录 | Aliyun Alert Admin{% endblock %}
+{% block title %}&#30331;&#24405; | Telegram&#21578;&#35686;&#26426;&#22120;&#20154;{% endblock %}
 
 {% block body %}
 <main class="login-shell">
   <section class="login-panel">
     <div class="login-brand">
-      <p class="eyebrow">Aliyun Alert Console</p>
-      <h1>阿里云告警管理台</h1>
-      <p class="subtle">接收 webhook、查看消息、配置 Telegram 机器人，全部集中在一个后台里。</p>
+      <p class="eyebrow">Telegram&#21578;&#35686;&#26426;&#22120;&#20154;</p>
+      <h1>Telegram&#21578;&#35686;&#26426;&#22120;&#20154;</h1>
+      <p class="subtle">&#25509;&#25910; webhook&#12289;&#26597;&#30475;&#28040;&#24687;&#12289;&#37197;&#32622; Telegram &#26426;&#22120;&#20154;&#65292;&#20840;&#37096;&#38598;&#20013;&#22312;&#19968;&#20010;&#21518;&#21488;&#37324;&#12290;</p>
     </div>
 
     <form class="login-form" method="post" action="/login">
       <label class="field">
-        <span>账号</span>
+        <span>&#36134;&#21495;</span>
         <input type="text" name="username" placeholder="admin" required>
       </label>
       <label class="field">
-        <span>密码</span>
+        <span>&#23494;&#30721;</span>
         <input type="password" name="password" placeholder="admin888" required>
       </label>
 
@@ -25,8 +25,8 @@
       <div class="alert alert-error">{{ error }}</div>
       {% endif %}
 
-      <button type="submit" class="primary-button">登录后台</button>
-      <p class="login-hint">默认账号：<strong>admin</strong>，默认密码：<strong>admin888</strong></p>
+      <button type="submit" class="primary-button">&#30331;&#24405;&#21518;&#21488;</button>
+      <p class="login-hint">&#40664;&#35748;&#36134;&#21495;&#65306;<strong>admin</strong>&#65292;&#40664;&#35748;&#23494;&#30721;&#65306;<strong>admin888</strong></p>
     </form>
   </section>
 </main>
