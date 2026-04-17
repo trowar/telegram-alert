@@ -14,12 +14,12 @@ from .db import (
     add_robot,
     add_message,
     authenticate_user,
+    get_robot,
     list_robots,
-    get_runtime_settings,
     get_user_by_id,
     init_db,
     list_messages,
-    update_runtime_settings,
+    update_robot,
     update_user_password,
 )
 from .storage import (
@@ -188,7 +188,10 @@ async def settings_page(request: Request) -> Response:
     user = _require_user(request)
     if user is None:
         return _redirect("/login")
-    runtime_settings = get_runtime_settings()
+    edit_robot_id_raw = request.query_params.get("edit_robot", "").strip()
+    edit_robot_data = None
+    if edit_robot_id_raw.isdigit():
+        edit_robot_data = get_robot(int(edit_robot_id_raw))
     return templates.TemplateResponse(
         request,
         "settings.html",
@@ -196,22 +199,10 @@ async def settings_page(request: Request) -> Response:
             request,
             "settings",
             current_user=user,
-            runtime_settings=runtime_settings,
             robots=list_robots(),
+            edit_robot=edit_robot_data,
         ),
     )
-
-
-@app.post("/settings")
-async def settings_submit(request: Request) -> Response:
-    if _require_user(request) is None:
-        return _redirect("/login")
-    form = await request.form()
-    update_runtime_settings(
-        telegram_chat_id=str(form.get("telegram_chat_id", "")),
-    )
-    _set_flash(request, "success", "系统设置已保存，新的机器人配置会立刻生效。")
-    return _redirect("/settings")
 
 
 @app.post("/settings/robots")
@@ -221,12 +212,30 @@ async def settings_add_robot(request: Request) -> Response:
 
     form = await request.form()
     bot_token = str(form.get("bot_token", "")).strip()
+    chat_ids_text = str(form.get("chat_ids_text", ""))
     if not bot_token:
         _set_flash(request, "error", "请输入 Bot Token。")
         return _redirect("/settings")
 
-    add_robot(bot_token)
+    add_robot(bot_token, chat_ids_text)
     _set_flash(request, "success", "机器人已添加，现在会按行显示在列表里。")
+    return _redirect("/settings")
+
+
+@app.post("/settings/robots/{robot_id}")
+async def settings_update_robot(robot_id: int, request: Request) -> Response:
+    if _require_user(request) is None:
+        return _redirect("/login")
+
+    form = await request.form()
+    bot_token = str(form.get("bot_token", "")).strip()
+    chat_ids_text = str(form.get("chat_ids_text", ""))
+    if not bot_token:
+        _set_flash(request, "error", "请输入 Bot Token。")
+        return _redirect(f"/settings?edit_robot={robot_id}")
+
+    update_robot(robot_id, bot_token, chat_ids_text)
+    _set_flash(request, "success", "机器人信息已更新。")
     return _redirect("/settings")
 
 
@@ -307,29 +316,28 @@ async def receive_aliyun_webhook(request: Request, rest_of_path: str = "") -> JS
 
     message_text, msgtype = extract_message_text(body_json, body_text)
     verification_code = extract_verification_code(message_text) or capture.get("verification_code", "")
-    runtime_settings = get_runtime_settings()
     robots = list_robots()
-    chat_id = runtime_settings.get("telegram_chat_id", "")
-
     success_count = 0
-    total_count = len(robots)
+    total_count = sum(len(robot["chat_ids"]) for robot in robots)
     status_parts: list[str] = []
 
     if message_text.strip():
         if total_count == 0:
-            forwarded, forward_status = False, "No robots configured"
-        elif not chat_id:
-            forwarded, forward_status = False, "Chat ID is not configured"
+            forwarded, forward_status = False, "No robot chat targets configured"
         else:
             for robot in robots:
-                success, status = send_telegram_message(
-                    bot_token=robot["bot_token"],
-                    chat_id=chat_id,
-                    text=message_text,
-                )
-                if success:
-                    success_count += 1
-                status_parts.append(f'{robot["masked_bot_token"]}: {status}')
+                if not robot["chat_ids"]:
+                    status_parts.append(f'{robot["masked_bot_token"]}: no group ids')
+                    continue
+                for chat_id in robot["chat_ids"]:
+                    success, status = send_telegram_message(
+                        bot_token=robot["bot_token"],
+                        chat_id=chat_id,
+                        text=message_text,
+                    )
+                    if success:
+                        success_count += 1
+                    status_parts.append(f'{robot["masked_bot_token"]} -> {chat_id}: {status}')
 
             forwarded = success_count == total_count and total_count > 0
             forward_status = f"{success_count}/{total_count} succeeded"

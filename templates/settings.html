@@ -5,10 +5,14 @@
 {% block header_meta %}
 <details class="robot-adder">
   <summary class="primary-button button-summary">添加机器人</summary>
-  <form method="post" action="/settings/robots" class="robot-inline-form">
+  <form method="post" action="/settings/robots" class="robot-inline-form robot-grid-form">
     <label class="field compact-field">
       <span>Bot Token</span>
       <input type="text" name="bot_token" placeholder="输入 Bot Token" required>
+    </label>
+    <label class="field compact-field">
+      <span>群组 ID</span>
+      <textarea name="chat_ids_text" rows="4" placeholder="每行一个群组 ID，例如&#10;-1001234567890&#10;-5099241974" required></textarea>
     </label>
     <button type="submit" class="primary-button">保存机器人</button>
   </form>
@@ -17,31 +21,37 @@
 
 {% block content %}
 <div class="settings-stack">
+  {% if edit_robot %}
   <section class="panel panel-form">
-    <div class="panel-header">
+    <div class="panel-header panel-header-inline">
       <div>
-        <h3>发送目标设置</h3>
-        <p>这里保留全局发送组 ID。所有已添加的机器人都会把收到的消息发到这个组。</p>
+        <h3>编辑机器人</h3>
+        <p>可以修改当前机器人的 Bot Token，并重新绑定多个群组 ID。</p>
       </div>
+      <a href="/settings" class="ghost-link">取消编辑</a>
     </div>
 
-    <form method="post" action="/settings" class="settings-grid">
+    <form method="post" action="/settings/robots/{{ edit_robot.id }}" class="settings-grid">
+      <label class="field">
+        <span>Bot Token</span>
+        <input type="text" name="bot_token" value="{{ edit_robot.bot_token }}" required>
+      </label>
       <label class="field">
         <span>群组 ID</span>
-        <input type="text" name="telegram_chat_id" value="{{ runtime_settings.telegram_chat_id }}" placeholder="例如 -1001234567890">
+        <textarea name="chat_ids_text" rows="6" placeholder="每行一个群组 ID" required>{{ edit_robot.chat_ids_text }}</textarea>
       </label>
-
       <div class="form-actions">
-        <button type="submit" class="primary-button">保存系统设置</button>
+        <button type="submit" class="primary-button">保存修改</button>
       </div>
     </form>
   </section>
+  {% endif %}
 
   <section class="panel">
     <div class="panel-header panel-header-inline">
       <div>
         <h3>机器人列表</h3>
-        <p>每一行都是一个可用机器人。新收到的消息会逐个转发到这些机器人。</p>
+        <p>一个 Bot Token 可以对应多个群组 ID。消息到达后，会按机器人和群组逐个转发。</p>
       </div>
       <span class="header-chip">{{ robots|length }} 个机器人</span>
     </div>
@@ -52,8 +62,9 @@
           <tr>
             <th>ID</th>
             <th>Bot Token</th>
-            <th>添加时间</th>
+            <th>群组 ID</th>
             <th>更新时间</th>
+            <th>操作</th>
           </tr>
         </thead>
         <tbody>
@@ -61,12 +72,21 @@
           <tr>
             <td class="mono">{{ robot.id }}</td>
             <td class="mono">{{ robot.masked_bot_token }}</td>
-            <td class="mono">{{ robot.created_at }}</td>
+            <td class="group-id-cell">
+              {% for chat_id in robot.chat_ids %}
+              <div class="mono group-id-line">{{ chat_id }}</div>
+              {% else %}
+              <div class="empty-inline">未配置群组 ID</div>
+              {% endfor %}
+            </td>
             <td class="mono">{{ robot.updated_at }}</td>
+            <td>
+              <a href="/settings?edit_robot={{ robot.id }}" class="table-link-button">编辑</a>
+            </td>
           </tr>
           {% else %}
           <tr>
-            <td colspan="4" class="empty-state">还没有添加机器人。点击右上角“添加机器人”，输入 Bot Token 后会按行显示在这里。</td>
+            <td colspan="5" class="empty-state">还没有添加机器人。点击右上角“添加机器人”，输入 Bot Token 和群组 ID 后会按行显示在这里。</td>
           </tr>
           {% endfor %}
         </tbody>
