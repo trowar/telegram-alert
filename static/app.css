@@ -544,6 +544,10 @@ a {
   line-height: 1.6;
 }
 
+.message-status-cell {
+  min-width: 260px;
+}
+
 .mono {
   font-family: "IBM Plex Mono", "Consolas", monospace;
   font-size: 13px;
@@ -557,6 +561,7 @@ a {
   border-radius: 999px;
   font-size: 12px;
   margin-bottom: 6px;
+  border: none;
 }
 
 .status-ok {
@@ -567,6 +572,37 @@ a {
 .status-warn {
   background: rgba(154, 91, 24, 0.12);
   color: var(--warning);
+}
+
+.failure-details summary {
+  cursor: pointer;
+  list-style: none;
+}
+
+.failure-details summary::-webkit-details-marker {
+  display: none;
+}
+
+.failure-box {
+  margin-top: 10px;
+  padding: 14px;
+  border-radius: 16px;
+  background: rgba(17, 34, 56, 0.05);
+  display: grid;
+  gap: 12px;
+}
+
+.failure-log {
+  white-space: pre-wrap;
+  word-break: break-word;
+  line-height: 1.6;
+  color: var(--muted);
+}
+
+.retry-button {
+  border: none;
+  cursor: pointer;
+  font: inherit;
 }
 
 .alert {

@@ -14,6 +14,7 @@ from .db import (
     add_robot,
     add_message,
     authenticate_user,
+    get_message,
     get_robot,
     get_robot_by_slug,
     list_robots,
@@ -21,6 +22,7 @@ from .db import (
     init_db,
     list_messages,
     regenerate_robot_slug,
+    update_message_delivery_result,
     update_robot,
     update_user_password,
 )
@@ -192,6 +194,33 @@ async def messages_page(request: Request) -> Response:
     )
 
 
+@app.post("/messages/{message_id}/retry")
+async def retry_message(message_id: int, request: Request) -> Response:
+    if _require_user(request) is None:
+        return _redirect("/login")
+
+    message = get_message(message_id)
+    if message is None:
+        _set_flash(request, "error", "消息不存在。")
+        return _redirect("/messages")
+
+    robots = _resolve_target_robots(message.get("raw_payload", {}))
+    forwarded, forward_status, success_count = _deliver_message_to_robots(message["content"], robots)
+    update_message_delivery_result(
+        message_id=message_id,
+        telegram_forwarded=forwarded,
+        telegram_status=forward_status,
+        forwarded_robot_count=success_count,
+    )
+
+    if forwarded:
+        _set_flash(request, "success", "消息已重新发送成功。")
+    else:
+        _set_flash(request, "error", "重新发送已执行，但仍有失败，请查看失败日志。")
+
+    return _redirect("/messages")
+
+
 @app.get("/settings", response_class=HTMLResponse)
 async def settings_page(request: Request) -> Response:
     user = _require_user(request)
@@ -361,34 +390,7 @@ async def _handle_webhook(request: Request, robots: list[dict[str, Any]]) -> JSO
 
     message_text, msgtype = extract_message_text(body_json, body_text)
     verification_code = extract_verification_code(message_text) or capture.get("verification_code", "")
-    success_count = 0
-    total_count = sum(len(robot["chat_ids"]) for robot in robots)
-    status_parts: list[str] = []
-
-    if message_text.strip():
-        if total_count == 0:
-            forwarded, forward_status = False, "No robot chat targets configured"
-        else:
-            for robot in robots:
-                if not robot["chat_ids"]:
-                    status_parts.append(f'{robot["masked_bot_token"]}: no group ids')
-                    continue
-                for chat_id in robot["chat_ids"]:
-                    success, status = send_telegram_message(
-                        bot_token=robot["bot_token"],
-                        chat_id=chat_id,
-                        text=message_text,
-                    )
-                    if success:
-                        success_count += 1
-                    status_parts.append(f'{robot["masked_bot_token"]} -> {chat_id}: {status}')
-
-            forwarded = success_count == total_count and total_count > 0
-            forward_status = f"{success_count}/{total_count} succeeded"
-            if status_parts:
-                forward_status = f'{forward_status}; ' + " | ".join(status_parts)
-    else:
-        forwarded, forward_status = False, "Skipped empty payload"
+    forwarded, forward_status, success_count = _deliver_message_to_robots(message_text, robots)
 
     add_message(
         capture_id=capture["id"],
@@ -414,6 +416,47 @@ async def _handle_webhook(request: Request, robots: list[dict[str, Any]]) -> JSO
             "possible_verification_codes": capture["possible_verification_codes"],
         }
     )
+
+
+def _resolve_target_robots(raw_payload: dict[str, Any]) -> list[dict[str, Any]]:
+    path = str(raw_payload.get("path") or "")
+    if path.startswith("/w/"):
+        slug = path[len("/w/") :].split("/", 1)[0]
+        robot = get_robot_by_slug(slug)
+        return [robot] if robot is not None else []
+    return list_robots()
+
+
+def _deliver_message_to_robots(message_text: str, robots: list[dict[str, Any]]) -> tuple[bool, str, int]:
+    success_count = 0
+    total_count = sum(len(robot["chat_ids"]) for robot in robots)
+    status_parts: list[str] = []
+
+    if not message_text.strip():
+        return False, "Skipped empty payload", 0
+
+    if total_count == 0:
+        return False, "No robot chat targets configured", 0
+
+    for robot in robots:
+        if not robot["chat_ids"]:
+            status_parts.append(f'{robot["masked_bot_token"]}: no group ids')
+            continue
+        for chat_id in robot["chat_ids"]:
+            success, status = send_telegram_message(
+                bot_token=robot["bot_token"],
+                chat_id=chat_id,
+                text=message_text,
+            )
+            if success:
+                success_count += 1
+            status_parts.append(f'{robot["masked_bot_token"]} -> {chat_id}: {status}')
+
+    forwarded = success_count == total_count and total_count > 0
+    forward_status = f"{success_count}/{total_count} succeeded"
+    if status_parts:
+        forward_status = f'{forward_status}; ' + " | ".join(status_parts)
+    return forwarded, forward_status, success_count
 
 
 @app.get("/debug/captures")

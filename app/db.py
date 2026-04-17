@@ -14,6 +14,14 @@ def _utc_now() -> str:
     return datetime.now(timezone.utc).isoformat()
 
 
+def _format_display_timestamp(value: str) -> str:
+    try:
+        parsed = datetime.fromisoformat(value)
+    except ValueError:
+        return value
+    return parsed.astimezone().strftime("%Y-%m-%d %H:%M:%S")
+
+
 def _connect() -> sqlite3.Connection:
     settings.data_dir.mkdir(parents=True, exist_ok=True)
     connection = sqlite3.connect(settings.db_path)
@@ -414,6 +422,61 @@ def add_message(
         )
 
 
+def get_message(message_id: int) -> dict[str, Any] | None:
+    with _connect() as connection:
+        row = connection.execute(
+            """
+            SELECT
+                id,
+                capture_id,
+                source_ip,
+                msgtype,
+                content,
+                verification_code,
+                raw_payload,
+                telegram_forwarded,
+                telegram_status,
+                forwarded_robot_count,
+                received_at
+            FROM messages
+            WHERE id = ?
+            """,
+            (message_id,),
+        ).fetchone()
+
+    if row is None:
+        return None
+
+    item = dict(row)
+    try:
+        item["raw_payload"] = json.loads(item["raw_payload"])
+    except json.JSONDecodeError:
+        item["raw_payload"] = {}
+    item["received_at_display"] = _format_display_timestamp(item["received_at"])
+    return item
+
+
+def update_message_delivery_result(
+    *,
+    message_id: int,
+    telegram_forwarded: bool,
+    telegram_status: str,
+    forwarded_robot_count: int,
+) -> None:
+    with _connect() as connection:
+        connection.execute(
+            """
+            UPDATE messages
+            SET
+                telegram_forwarded = ?,
+                telegram_status = ?,
+                forwarded_robot_count = ?
+            WHERE id = ?
+            """,
+            (1 if telegram_forwarded else 0, telegram_status, forwarded_robot_count, message_id),
+        )
+
+
 def list_messages(limit: int = 200) -> list[dict[str, Any]]:
     with _connect() as connection:
         rows = connection.execute(
@@ -436,4 +499,9 @@ def list_messages(limit: int = 200) -> list[dict[str, Any]]:
             (limit,),
         ).fetchall()
 
-    return [dict(row) for row in rows]
+    items = []
+    for row in rows:
+        item = dict(row)
+        item["received_at_display"] = _format_display_timestamp(item["received_at"])
+        items.append(item)
+    return items
