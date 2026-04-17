@@ -114,6 +114,13 @@ a {
   color: var(--muted);
 }
 
+.field-hint {
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
 .field input {
   width: 100%;
   padding: 14px 16px;
@@ -371,6 +378,42 @@ a {
   line-height: 1.6;
 }
 
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(8, 16, 28, 0.46);
+  backdrop-filter: blur(8px);
+}
+
+.modal-card {
+  width: min(760px, calc(100vw - 32px));
+  max-height: calc(100vh - 48px);
+  overflow-y: auto;
+  border-radius: 28px;
+  background: rgba(255, 252, 246, 0.98);
+  box-shadow: 0 36px 90px rgba(6, 15, 27, 0.24);
+}
+
+.modal-header {
+  position: sticky;
+  top: 0;
+  background: rgba(255, 252, 246, 0.98);
+  z-index: 2;
+}
+
+.modal-form {
+  padding-top: 22px;
+}
+
+.modal-subpanel {
+  margin-top: 0;
+}
+
 .subpanel-actions {
   display: flex;
   gap: 10px;
@@ -567,5 +610,13 @@ small {
 
   .message-content {
     min-width: 280px;
+  }
+
+  .modal-backdrop {
+    padding: 12px;
+  }
+
+  .subpanel-row {
+    flex-direction: column;
   }
 }
