@@ -121,6 +121,15 @@ a {
   line-height: 1.5;
 }
 
+.masked-token {
+  padding: 14px 16px;
+  border-radius: 14px;
+  border: 1px dashed rgba(24, 34, 47, 0.14);
+  background: rgba(17, 34, 56, 0.04);
+  color: var(--ink);
+  word-break: break-all;
+}
+
 .field input {
   width: 100%;
   padding: 14px 16px;

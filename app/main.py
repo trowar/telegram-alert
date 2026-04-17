@@ -243,9 +243,13 @@ async def settings_update_robot(robot_id: int, request: Request) -> Response:
     form = await request.form()
     bot_token = str(form.get("bot_token", "")).strip()
     chat_ids_text = str(form.get("chat_ids_text", ""))
+    robot = get_robot(robot_id)
+    if robot is None:
+        _set_flash(request, "error", "机器人不存在。")
+        return _redirect("/settings")
+
     if not bot_token:
-        _set_flash(request, "error", "请输入 Bot Token。")
-        return _redirect(f"/settings?edit_robot={robot_id}")
+        bot_token = robot["bot_token"]
 
     update_robot(robot_id, bot_token, chat_ids_text)
     _set_flash(request, "success", "机器人信息已更新。")

@@ -95,8 +95,13 @@
 
     <form method="post" action="/settings/robots/{{ edit_robot.id }}" class="settings-grid modal-form">
       <label class="field">
-        <span>Bot Token</span>
-        <input type="text" name="bot_token" value="{{ edit_robot.bot_token }}" required>
+        <span>当前 Bot Token</span>
+        <div class="masked-token mono">{{ edit_robot.masked_bot_token }}</div>
+      </label>
+      <label class="field">
+        <span>新的 Bot Token</span>
+        <input type="password" name="bot_token" value="" placeholder="留空则保持当前 token 不变">
+        <small class="field-hint">默认不明文显示完整 token。只有输入新 token 时才会更新。</small>
       </label>
       <label class="field">
         <span>群组 ID</span>
