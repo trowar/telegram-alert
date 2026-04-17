@@ -44,6 +44,22 @@
         <button type="submit" class="primary-button">保存修改</button>
       </div>
     </form>
+
+    <div class="subpanel">
+      <div class="subpanel-row">
+        <div>
+          <h4>当前短链接</h4>
+          <p>阿里云可以把这个短地址直接配置到对应机器人上，实现不同链接进不同机器人。</p>
+        </div>
+        <div class="subpanel-actions">
+          <a href="{{ edit_robot.short_webhook_url }}" target="_blank" class="ghost-link">打开链接</a>
+          <form method="post" action="/settings/robots/{{ edit_robot.id }}/regenerate-link">
+            <button type="submit" class="ghost-button">重新生成</button>
+          </form>
+        </div>
+      </div>
+      <div class="link-box mono">{{ edit_robot.short_webhook_url }}</div>
+    </div>
   </section>
   {% endif %}
 
@@ -62,6 +78,7 @@
           <tr>
             <th>ID</th>
             <th>Bot Token</th>
+            <th>短链接</th>
             <th>群组 ID</th>
             <th>更新时间</th>
             <th>操作</th>
@@ -72,6 +89,9 @@
           <tr>
             <td class="mono">{{ robot.id }}</td>
             <td class="mono">{{ robot.masked_bot_token }}</td>
+            <td class="short-link-cell">
+              <div class="mono short-link-text">{{ robot.short_webhook_url }}</div>
+            </td>
             <td class="group-id-cell">
               {% for chat_id in robot.chat_ids %}
               <div class="mono group-id-line">{{ chat_id }}</div>
@@ -81,12 +101,17 @@
             </td>
             <td class="mono">{{ robot.updated_at }}</td>
             <td>
-              <a href="/settings?edit_robot={{ robot.id }}" class="table-link-button">编辑</a>
+              <div class="table-action-stack">
+                <a href="/settings?edit_robot={{ robot.id }}" class="table-link-button">编辑</a>
+                <form method="post" action="/settings/robots/{{ robot.id }}/regenerate-link">
+                  <button type="submit" class="table-link-button table-link-muted">短链重置</button>
+                </form>
+              </div>
             </td>
           </tr>
           {% else %}
           <tr>
-            <td colspan="5" class="empty-state">还没有添加机器人。点击右上角“添加机器人”，输入 Bot Token 和群组 ID 后会按行显示在这里。</td>
+            <td colspan="6" class="empty-state">还没有添加机器人。点击右上角“添加机器人”，输入 Bot Token 和群组 ID 后会按行显示在这里。</td>
           </tr>
           {% endfor %}
         </tbody>

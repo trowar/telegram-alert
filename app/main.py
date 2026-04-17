@@ -15,10 +15,12 @@ from .db import (
     add_message,
     authenticate_user,
     get_robot,
+    get_robot_by_slug,
     list_robots,
     get_user_by_id,
     init_db,
     list_messages,
+    regenerate_robot_slug,
     update_robot,
     update_user_password,
 )
@@ -108,6 +110,13 @@ def _template_context(request: Request, page: str, **extra: Any) -> dict[str, An
     }
 
 
+def _robot_with_links(request: Request, robot: dict[str, Any]) -> dict[str, Any]:
+    item = dict(robot)
+    base_url = str(request.base_url).rstrip("/")
+    item["short_webhook_url"] = f"{base_url}/w/{robot['webhook_slug']}"
+    return item
+
+
 async def _read_request_payload(request: Request) -> tuple[str, Any]:
     raw_body = await request.body()
     body_text = raw_body.decode("utf-8", errors="replace")
@@ -192,6 +201,10 @@ async def settings_page(request: Request) -> Response:
     edit_robot_data = None
     if edit_robot_id_raw.isdigit():
         edit_robot_data = get_robot(int(edit_robot_id_raw))
+        if edit_robot_data is not None:
+            edit_robot_data = _robot_with_links(request, edit_robot_data)
+
+    robots = [_robot_with_links(request, robot) for robot in list_robots()]
     return templates.TemplateResponse(
         request,
         "settings.html",
@@ -199,7 +212,7 @@ async def settings_page(request: Request) -> Response:
             request,
             "settings",
             current_user=user,
-            robots=list_robots(),
+            robots=robots,
             edit_robot=edit_robot_data,
         ),
     )
@@ -236,6 +249,16 @@ async def settings_update_robot(robot_id: int, request: Request) -> Response:
 
     update_robot(robot_id, bot_token, chat_ids_text)
     _set_flash(request, "success", "机器人信息已更新。")
+    return _redirect("/settings")
+
+
+@app.post("/settings/robots/{robot_id}/regenerate-link")
+async def settings_regenerate_robot_link(robot_id: int, request: Request) -> Response:
+    if _require_user(request) is None:
+        return _redirect("/login")
+
+    regenerate_robot_slug(robot_id)
+    _set_flash(request, "success", "短链接已重新生成。")
     return _redirect("/settings")
 
 
@@ -298,6 +321,24 @@ async def healthz() -> dict[str, str]:
 @app.api_route("/webhook/aliyun", methods=_WEBHOOK_METHODS)
 @app.api_route("/webhook/aliyun/{rest_of_path:path}", methods=_WEBHOOK_METHODS)
 async def receive_aliyun_webhook(request: Request, rest_of_path: str = "") -> JSONResponse:
+    return await _handle_webhook(request, robots=list_robots())
+
+
+@app.api_route("/w/{webhook_slug}", methods=_WEBHOOK_METHODS)
+@app.api_route("/w/{webhook_slug}/{rest_of_path:path}", methods=_WEBHOOK_METHODS)
+async def receive_short_webhook(
+    request: Request,
+    webhook_slug: str,
+    rest_of_path: str = "",
+) -> JSONResponse:
+    robot = get_robot_by_slug(webhook_slug)
+    if robot is None:
+        raise HTTPException(status_code=404, detail="Webhook route not found")
+
+    return await _handle_webhook(request, robots=[robot])
+
+
+async def _handle_webhook(request: Request, robots: list[dict[str, Any]]) -> JSONResponse:
     _check_alert_token(request)
 
     body_text, body_json = await _read_request_payload(request)
@@ -316,7 +357,6 @@ async def receive_aliyun_webhook(request: Request, rest_of_path: str = "") -> JS
 
     message_text, msgtype = extract_message_text(body_json, body_text)
     verification_code = extract_verification_code(message_text) or capture.get("verification_code", "")
-    robots = list_robots()
     success_count = 0
     total_count = sum(len(robot["chat_ids"]) for robot in robots)
     status_parts: list[str] = []
