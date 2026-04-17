@@ -11,6 +11,7 @@ from .config import settings
 
 
 _CODE_PATTERN = re.compile(r"\b\d{4,8}\b")
+_VERIFY_PATTERN = re.compile(r"验证码\s*([0-9]{4,8})")
 
 
 def _capture_root() -> Path:
@@ -53,6 +54,31 @@ def save_capture(record: dict[str, Any]) -> str:
     return record_id
 
 
+def extract_message_text(body_json: Any, body_text: str) -> tuple[str, str]:
+    if isinstance(body_json, dict):
+        msgtype = str(body_json.get("msgtype") or "text")
+        text_block = body_json.get("text")
+        if isinstance(text_block, dict):
+            content = text_block.get("content")
+            if content not in (None, ""):
+                return str(content), msgtype
+
+        content = body_json.get("content")
+        if content not in (None, ""):
+            return str(content), msgtype
+
+        return json.dumps(body_json, ensure_ascii=False), msgtype
+
+    return body_text, "text"
+
+
+def extract_verification_code(message_text: str) -> str:
+    match = _VERIFY_PATTERN.search(message_text)
+    if match:
+        return match.group(1)
+    return ""
+
+
 def build_capture(
     *,
     method: str,
@@ -66,7 +92,11 @@ def build_capture(
 ) -> dict[str, Any]:
     now = datetime.now(timezone.utc)
     record_id = f"{now.strftime('%Y%m%dT%H%M%S')}-{uuid4().hex[:8]}"
+    message_text, _ = extract_message_text(body_json, body_text)
+    verification_code = extract_verification_code(message_text)
     candidate_codes = _collect_candidate_codes(body_json if body_json is not None else body_text)
+    if verification_code and verification_code not in candidate_codes:
+        candidate_codes.insert(0, verification_code)
 
     return {
         "id": record_id,
@@ -79,6 +109,8 @@ def build_capture(
         "headers": headers,
         "body_text": body_text,
         "body_json": body_json,
+        "message_text": message_text,
+        "verification_code": verification_code,
         "possible_verification_codes": candidate_codes,
     }
 

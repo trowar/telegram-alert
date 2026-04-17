@@ -4,14 +4,43 @@ import json
 from typing import Any
 
 from fastapi import FastAPI, HTTPException, Query, Request
-from fastapi.responses import JSONResponse
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
+from fastapi.staticfiles import StaticFiles
+from fastapi.templating import Jinja2Templates
+from starlette.middleware.sessions import SessionMiddleware
 
 from .config import settings
-from .storage import build_capture, list_captures, read_capture, save_capture
+from .db import (
+    add_message,
+    authenticate_user,
+    get_runtime_settings,
+    get_user_by_id,
+    init_db,
+    list_messages,
+    update_runtime_settings,
+    update_user_password,
+)
+from .storage import (
+    build_capture,
+    extract_message_text,
+    extract_verification_code,
+    list_captures,
+    read_capture,
+    save_capture,
+)
+from .telegram import send_telegram_message
 
-app = FastAPI(title="Aliyun Webhook Probe", version="0.1.0")
+app = FastAPI(title="Aliyun Alert Admin", version="1.0.0")
+app.add_middleware(SessionMiddleware, secret_key=settings.session_secret, same_site="lax")
+app.mount("/static", StaticFiles(directory=settings.static_dir), name="static")
+templates = Jinja2Templates(directory=str(settings.templates_dir))
 
 _WEBHOOK_METHODS = ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"]
+
+
+@app.on_event("startup")
+def startup() -> None:
+    init_db()
 
 
 def _extract_debug_token(request: Request, query_debug_token: str | None) -> str:
@@ -44,6 +73,39 @@ def _check_alert_token(request: Request) -> None:
         raise HTTPException(status_code=401, detail="Invalid alert token")
 
 
+def _current_user(request: Request) -> dict[str, Any] | None:
+    user_id = request.session.get("user_id")
+    if not user_id:
+        return None
+    return get_user_by_id(int(user_id))
+
+
+def _require_user(request: Request) -> dict[str, Any] | None:
+    return _current_user(request)
+
+
+def _set_flash(request: Request, kind: str, text: str) -> None:
+    request.session["flash"] = {"kind": kind, "text": text}
+
+
+def _pop_flash(request: Request) -> dict[str, str] | None:
+    return request.session.pop("flash", None)
+
+
+def _redirect(url: str, status_code: int = 303) -> RedirectResponse:
+    return RedirectResponse(url=url, status_code=status_code)
+
+
+def _template_context(request: Request, page: str, **extra: Any) -> dict[str, Any]:
+    return {
+        "request": request,
+        "active_page": page,
+        "current_user": _current_user(request),
+        "flash": _pop_flash(request),
+        **extra,
+    }
+
+
 async def _read_request_payload(request: Request) -> tuple[str, Any]:
     raw_body = await request.body()
     body_text = raw_body.decode("utf-8", errors="replace")
@@ -57,6 +119,148 @@ async def _read_request_payload(request: Request) -> tuple[str, Any]:
             body_json = None
 
     return body_text, body_json
+
+
+@app.get("/", response_class=HTMLResponse)
+async def root(request: Request) -> Response:
+    return _redirect("/messages" if _current_user(request) else "/login")
+
+
+@app.get("/login", response_class=HTMLResponse)
+async def login_page(request: Request) -> Response:
+    if _current_user(request):
+        return _redirect("/messages")
+
+    return templates.TemplateResponse(
+        request,
+        "login.html",
+        _template_context(request, "login"),
+    )
+
+
+@app.post("/login")
+async def login_submit(request: Request) -> Response:
+    form = await request.form()
+    username = str(form.get("username", "")).strip()
+    password = str(form.get("password", ""))
+    user = authenticate_user(username, password)
+
+    if user is None:
+        return templates.TemplateResponse(
+            request,
+            "login.html",
+            _template_context(request, "login", error="账号或密码不正确。"),
+            status_code=400,
+        )
+
+    request.session["user_id"] = user["id"]
+    _set_flash(request, "success", "欢迎回来，登录成功。")
+    return _redirect("/messages")
+
+
+@app.post("/logout")
+async def logout(request: Request) -> RedirectResponse:
+    request.session.clear()
+    return _redirect("/login")
+
+
+@app.get("/messages", response_class=HTMLResponse)
+async def messages_page(request: Request) -> Response:
+    user = _require_user(request)
+    if user is None:
+        return _redirect("/login")
+    return templates.TemplateResponse(
+        request,
+        "messages.html",
+        _template_context(
+            request,
+            "messages",
+            current_user=user,
+            messages=list_messages(),
+        ),
+    )
+
+
+@app.get("/settings", response_class=HTMLResponse)
+async def settings_page(request: Request) -> Response:
+    user = _require_user(request)
+    if user is None:
+        return _redirect("/login")
+    runtime_settings = get_runtime_settings()
+    return templates.TemplateResponse(
+        request,
+        "settings.html",
+        _template_context(
+            request,
+            "settings",
+            current_user=user,
+            runtime_settings=runtime_settings,
+        ),
+    )
+
+
+@app.post("/settings")
+async def settings_submit(request: Request) -> Response:
+    if _require_user(request) is None:
+        return _redirect("/login")
+    form = await request.form()
+    update_runtime_settings(
+        telegram_bot_token=str(form.get("telegram_bot_token", "")),
+        telegram_chat_id=str(form.get("telegram_chat_id", "")),
+    )
+    _set_flash(request, "success", "系统设置已保存，新的机器人配置会立刻生效。")
+    return _redirect("/settings")
+
+
+@app.get("/profile", response_class=HTMLResponse)
+async def profile_page(request: Request) -> Response:
+    user = _require_user(request)
+    if user is None:
+        return _redirect("/login")
+    return templates.TemplateResponse(
+        request,
+        "profile.html",
+        _template_context(request, "profile", current_user=user),
+    )
+
+
+@app.post("/profile/password")
+async def profile_password_submit(request: Request) -> Response:
+    user = _require_user(request)
+    if user is None:
+        return _redirect("/login")
+    form = await request.form()
+    current_password = str(form.get("current_password", ""))
+    new_password = str(form.get("new_password", ""))
+    confirm_password = str(form.get("confirm_password", ""))
+
+    if authenticate_user(user["username"], current_password) is None:
+        return templates.TemplateResponse(
+            request,
+            "profile.html",
+            _template_context(request, "profile", current_user=user, error="当前密码不正确。"),
+            status_code=400,
+        )
+
+    if len(new_password) < 6:
+        return templates.TemplateResponse(
+            request,
+            "profile.html",
+            _template_context(request, "profile", current_user=user, error="新密码至少需要 6 位。"),
+            status_code=400,
+        )
+
+    if new_password != confirm_password:
+        return templates.TemplateResponse(
+            request,
+            "profile.html",
+            _template_context(request, "profile", current_user=user, error="两次输入的新密码不一致。"),
+            status_code=400,
+        )
+
+    update_user_password(user["id"], new_password)
+    _set_flash(request, "success", "密码修改成功。")
+    return _redirect("/profile")
 
 
 @app.get("/healthz")
@@ -83,11 +287,38 @@ async def receive_aliyun_webhook(request: Request, rest_of_path: str = "") -> JS
     )
     save_capture(capture)
 
+    message_text, msgtype = extract_message_text(body_json, body_text)
+    verification_code = extract_verification_code(message_text) or capture.get("verification_code", "")
+    runtime_settings = get_runtime_settings()
+    if message_text.strip():
+        forwarded, forward_status = send_telegram_message(
+            bot_token=runtime_settings.get("telegram_bot_token", ""),
+            chat_id=runtime_settings.get("telegram_chat_id", ""),
+            text=message_text,
+        )
+    else:
+        forwarded, forward_status = False, "Skipped empty payload"
+
+    add_message(
+        capture_id=capture["id"],
+        source_ip=request.client.host if request.client else "",
+        msgtype=msgtype,
+        content=message_text,
+        verification_code=verification_code,
+        raw_payload=capture,
+        telegram_forwarded=forwarded,
+        telegram_status=forward_status,
+        received_at=capture["received_at"],
+    )
+
     return JSONResponse(
         {
             "ok": True,
             "capture_id": capture["id"],
             "message": "Webhook received",
+            "verification_code": verification_code,
+            "telegram_forwarded": forwarded,
+            "telegram_status": forward_status,
             "possible_verification_codes": capture["possible_verification_codes"],
         }
     )

@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+
+{% block title %}登录 | Aliyun Alert Admin{% endblock %}
+
+{% block body %}
+<main class="login-shell">
+  <section class="login-panel">
+    <div class="login-brand">
+      <p class="eyebrow">Aliyun Alert Console</p>
+      <h1>阿里云告警管理台</h1>
+      <p class="subtle">接收 webhook、查看消息、配置 Telegram 机器人，全部集中在一个后台里。</p>
+    </div>
+
+    <form class="login-form" method="post" action="/login">
+      <label class="field">
+        <span>账号</span>
+        <input type="text" name="username" placeholder="admin" required>
+      </label>
+      <label class="field">
+        <span>密码</span>
+        <input type="password" name="password" placeholder="admin888" required>
+      </label>
+
+      {% if error %}
+      <div class="alert alert-error">{{ error }}</div>
+      {% endif %}
+
+      <button type="submit" class="primary-button">登录后台</button>
+      <p class="login-hint">默认账号：<strong>admin</strong>，默认密码：<strong>admin888</strong></p>
+    </form>
+  </section>
+</main>
+{% endblock %}

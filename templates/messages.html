@@ -1,0 +1,54 @@
+{% extends "_shell.html" %}
+
+{% block page_title %}消息列表{% endblock %}
+
+{% block header_meta %}
+<div class="header-chip">{{ messages|length }} 条最新消息</div>
+{% endblock %}
+
+{% block content %}
+<section class="panel">
+  <div class="panel-header">
+    <div>
+      <h3>收到的 webhook 消息</h3>
+      <p>按时间倒序展示，方便快速核对验证码、告警正文和 Telegram 转发状态。</p>
+    </div>
+  </div>
+
+  <div class="table-wrap">
+    <table class="message-table">
+      <thead>
+        <tr>
+          <th>时间</th>
+          <th>类型</th>
+          <th>消息内容</th>
+          <th>验证码</th>
+          <th>Telegram</th>
+          <th>来源 IP</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in messages %}
+        <tr>
+          <td class="mono">{{ item.received_at }}</td>
+          <td>{{ item.msgtype }}</td>
+          <td class="message-content">{{ item.content }}</td>
+          <td class="mono">{{ item.verification_code or "-" }}</td>
+          <td>
+            <span class="status-pill {% if item.telegram_forwarded %}status-ok{% else %}status-warn{% endif %}">
+              {% if item.telegram_forwarded %}已发送{% else %}未发送{% endif %}
+            </span>
+            <small>{{ item.telegram_status or "-" }}</small>
+          </td>
+          <td class="mono">{{ item.source_ip }}</td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="6" class="empty-state">还没有收到消息。等阿里云下一次回调后，这里会自动出现新记录。</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

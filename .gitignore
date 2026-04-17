@@ -2,6 +2,7 @@
 .config/runtime.env
 .venv/
 captures/
+data/
 __pycache__/
 *.pyc
 *.pyo

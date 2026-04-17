@@ -1,0 +1,34 @@
+{% extends "_shell.html" %}
+
+{% block page_title %}系统设置{% endblock %}
+
+{% block header_meta %}
+<div class="header-chip">机器人参数实时生效</div>
+{% endblock %}
+
+{% block content %}
+<section class="panel panel-form">
+  <div class="panel-header">
+    <div>
+      <h3>Telegram 机器人配置</h3>
+      <p>这里配置机器人 Token 和发送目标组 ID。保存后，新收到的阿里云消息会直接使用这组参数转发。</p>
+    </div>
+  </div>
+
+  <form method="post" action="/settings" class="settings-grid">
+    <label class="field">
+      <span>Bot Token</span>
+      <input type="text" name="telegram_bot_token" value="{{ runtime_settings.telegram_bot_token }}" placeholder="输入 Telegram bot token">
+    </label>
+
+    <label class="field">
+      <span>群组 ID</span>
+      <input type="text" name="telegram_chat_id" value="{{ runtime_settings.telegram_chat_id }}" placeholder="例如 -1001234567890">
+    </label>
+
+    <div class="form-actions">
+      <button type="submit" class="primary-button">保存系统设置</button>
+    </div>
+  </form>
+</section>
+{% endblock %}

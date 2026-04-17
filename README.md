@@ -1,18 +1,17 @@
 # aliyun-alert-push
 
-A lightweight probe service that receives Alibaba Cloud robot webhook calls and stores the raw requests for inspection.
+A lightweight admin console for Alibaba Cloud webhook alerts. It receives incoming robot messages, stores them, and can forward them to Telegram.
 
 ## What It Does
 
 - Receives Alibaba Cloud robot webhook requests through an HTTP endpoint.
-- Stores the full incoming request for debugging:
-  - method
-  - headers
-  - query parameters
-  - raw body
-  - parsed JSON when available
-- Extracts possible numeric verification codes from the payload.
-- Exposes debug endpoints so you can inspect the latest captures after deployment.
+- Stores incoming messages in a local admin database.
+- Automatically forwards message text to Telegram when bot settings are configured.
+- Provides a web admin panel with:
+  - message list
+  - system settings
+  - user password management
+- Keeps raw webhook captures for debugging.
 
 ## Project Structure
 
@@ -20,8 +19,13 @@ A lightweight probe service that receives Alibaba Cloud robot webhook calls and 
 aliyun-alert-push/
   app/
     config.py
+    db.py
     main.py
+    security.py
     storage.py
+    telegram.py
+  templates/
+  static/
   .env.example
   requirements.txt
 ```
@@ -51,6 +55,7 @@ Then edit `.env`:
 
 - `ALERT_TOKEN`: optional shared secret token
 - `DEBUG_TOKEN`: token for reading debug endpoints
+- `SESSION_SECRET`: secret used to sign admin login sessions
 - `CAPTURE_DIR`: local directory for saved request payloads
 
 If you want to keep Telegram settings ready for the next step, create:
@@ -60,10 +65,12 @@ New-Item -ItemType Directory -Force .config
 Copy-Item .config/runtime.env.example .config/runtime.env
 ```
 
-Then edit `.config/runtime.env`:
+Then edit `.config/runtime.env` if you want startup defaults:
 
 - `TELEGRAM_BOT_TOKEN`: Telegram bot token
 - `TELEGRAM_CHAT_ID`: target group, channel, or user chat id
+
+After the app starts, these two values can also be changed from the admin page.
 
 4. Run the service:
 
@@ -80,10 +87,19 @@ docker run --rm -p 8000:8000 --env-file .env aliyun-webhook-probe
 
 ## API
 
+- `GET /login`
+- `GET /messages`
+- `GET /settings`
+- `GET /profile`
 - `GET /healthz`
 - `GET|POST|PUT|PATCH|DELETE|OPTIONS /webhook/aliyun`
 - `GET /debug/captures`
 - `GET /debug/captures/{capture_id}`
+
+Default admin login:
+
+- Username: `admin`
+- Password: `admin888`
 
 `/webhook/aliyun` stores the raw request. If `ALERT_TOKEN` is set, include either:
 

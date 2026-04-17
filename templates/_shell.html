@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+
+{% block body %}
+<div class="app-shell">
+  <aside class="sidebar">
+    <div class="sidebar-brand">
+      <p class="eyebrow">Aliyun Alert</p>
+      <h1>运维消息台</h1>
+    </div>
+
+    <nav class="sidebar-nav">
+      <a href="/messages" class="nav-link {% if active_page == 'messages' %}is-active{% endif %}">消息列表</a>
+      <a href="/settings" class="nav-link {% if active_page == 'settings' %}is-active{% endif %}">系统设置</a>
+      <a href="/profile" class="nav-link {% if active_page == 'profile' %}is-active{% endif %}">用户设置</a>
+    </nav>
+
+    <div class="sidebar-footer">
+      <p>当前用户</p>
+      <strong>{{ current_user.username }}</strong>
+      <form method="post" action="/logout">
+        <button type="submit" class="ghost-button">退出登录</button>
+      </form>
+    </div>
+  </aside>
+
+  <main class="content">
+    <header class="content-header">
+      <div>
+        <p class="eyebrow">Control Surface</p>
+        <h2>{% block page_title %}{% endblock %}</h2>
+      </div>
+      {% block header_meta %}{% endblock %}
+    </header>
+
+    {% if flash %}
+    <div class="alert {% if flash.kind == 'success' %}alert-success{% else %}alert-error{% endif %}">
+      {{ flash.text }}
+    </div>
+    {% endif %}
+
+    {% if error %}
+    <div class="alert alert-error">{{ error }}</div>
+    {% endif %}
+
+    {% block content %}{% endblock %}
+  </main>
+</div>
+{% endblock %}

@@ -1,0 +1,39 @@
+{% extends "_shell.html" %}
+
+{% block page_title %}用户设置{% endblock %}
+
+{% block header_meta %}
+<div class="header-chip">当前账号：{{ current_user.username }}</div>
+{% endblock %}
+
+{% block content %}
+<section class="panel panel-form">
+  <div class="panel-header">
+    <div>
+      <h3>修改密码</h3>
+      <p>首次登录建议尽快修改默认密码。新密码保存后，下次登录会立即生效。</p>
+    </div>
+  </div>
+
+  <form method="post" action="/profile/password" class="settings-grid">
+    <label class="field">
+      <span>当前密码</span>
+      <input type="password" name="current_password" required>
+    </label>
+
+    <label class="field">
+      <span>新密码</span>
+      <input type="password" name="new_password" required>
+    </label>
+
+    <label class="field">
+      <span>确认新密码</span>
+      <input type="password" name="confirm_password" required>
+    </label>
+
+    <div class="form-actions">
+      <button type="submit" class="primary-button">更新密码</button>
+    </div>
+  </form>
+</section>
+{% endblock %}
