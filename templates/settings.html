@@ -37,7 +37,6 @@
           <tr>
             <th>ID</th>
             <th>Bot Token</th>
-            <th>短链接</th>
             <th>群组 ID</th>
             <th>更新时间</th>
             <th>操作</th>
@@ -48,9 +47,6 @@
           <tr>
             <td class="mono">{{ robot.id }}</td>
             <td class="mono">{{ robot.masked_bot_token }}</td>
-            <td class="short-link-cell">
-              <div class="mono short-link-text">{{ robot.short_webhook_url }}</div>
-            </td>
             <td class="group-id-cell">
               {% for chat_id in robot.chat_ids %}
               <div class="mono group-id-line">{{ chat_id }}</div>
@@ -61,6 +57,13 @@
             <td class="mono">{{ robot.updated_at }}</td>
             <td>
               <div class="table-action-stack">
+                <button
+                  type="button"
+                  class="table-link-button table-link-copy"
+                  data-copy-text="{{ robot.short_webhook_url }}"
+                >
+                  短链接
+                </button>
                 <a href="/settings?edit_robot={{ robot.id }}" class="table-link-button">编辑</a>
                 <form method="post" action="/settings/robots/{{ robot.id }}/regenerate-link">
                   <button type="submit" class="table-link-button table-link-muted">短链重置</button>
@@ -70,7 +73,7 @@
           </tr>
           {% else %}
           <tr>
-            <td colspan="6" class="empty-state">还没有添加机器人。点击右上角“添加机器人”，输入 Bot Token 和群组 ID 后会按行显示在这里。</td>
+            <td colspan="5" class="empty-state">还没有添加机器人。点击右上角“添加机器人”，输入 Bot Token 和群组 ID 后会按行显示在这里。</td>
           </tr>
           {% endfor %}
         </tbody>
@@ -123,4 +126,37 @@
   </section>
 </div>
 {% endif %}
+
+<script>
+  document.querySelectorAll('.table-link-copy').forEach((button) => {
+    button.addEventListener('click', async () => {
+      const text = button.dataset.copyText || '';
+      const originalText = button.textContent;
+
+      try {
+        if (navigator.clipboard && window.isSecureContext) {
+          await navigator.clipboard.writeText(text);
+        } else {
+          const temp = document.createElement('textarea');
+          temp.value = text;
+          temp.style.position = 'fixed';
+          temp.style.opacity = '0';
+          document.body.appendChild(temp);
+          temp.focus();
+          temp.select();
+          document.execCommand('copy');
+          document.body.removeChild(temp);
+        }
+
+        button.textContent = '已复制';
+      } catch (error) {
+        button.textContent = '复制失败';
+      }
+
+      window.setTimeout(() => {
+        button.textContent = originalText;
+      }, 1400);
+    });
+  });
+</script>
 {% endblock %}

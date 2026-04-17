@@ -461,15 +461,6 @@ a {
   min-width: 220px;
 }
 
-.short-link-cell {
-  min-width: 280px;
-}
-
-.short-link-text {
-  word-break: break-all;
-  line-height: 1.6;
-}
-
 .group-id-line + .group-id-line {
   margin-top: 6px;
 }
@@ -495,6 +486,12 @@ a {
   font: inherit;
   background: rgba(17, 34, 56, 0.08);
   color: var(--muted);
+}
+
+.table-link-copy {
+  border: none;
+  cursor: pointer;
+  font: inherit;
 }
 
 .settings-grid {
