@@ -246,6 +246,41 @@ a {
   font-size: 14px;
 }
 
+.button-summary {
+  list-style: none;
+}
+
+.button-summary::-webkit-details-marker {
+  display: none;
+}
+
+.robot-adder {
+  position: relative;
+}
+
+.robot-adder[open] .button-summary {
+  margin-bottom: 12px;
+}
+
+.robot-inline-form {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 8px);
+  width: min(420px, 92vw);
+  padding: 16px;
+  display: grid;
+  gap: 12px;
+  background: rgba(255, 252, 246, 0.98);
+  border: 1px solid rgba(24, 34, 47, 0.08);
+  border-radius: 20px;
+  box-shadow: 0 24px 50px rgba(17, 34, 56, 0.14);
+  z-index: 20;
+}
+
+.compact-field span {
+  font-size: 13px;
+}
+
 .panel {
   background: rgba(255, 253, 248, 0.86);
   border: 1px solid rgba(255, 255, 255, 0.5);
@@ -272,6 +307,18 @@ a {
   margin: 0;
   color: var(--muted);
   line-height: 1.7;
+}
+
+.panel-header-inline {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 18px;
+}
+
+.settings-stack {
+  display: grid;
+  gap: 24px;
 }
 
 .settings-grid {

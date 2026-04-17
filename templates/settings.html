@@ -3,32 +3,75 @@
 {% block page_title %}系统设置{% endblock %}
 
 {% block header_meta %}
-<div class="header-chip">机器人参数实时生效</div>
+<details class="robot-adder">
+  <summary class="primary-button button-summary">添加机器人</summary>
+  <form method="post" action="/settings/robots" class="robot-inline-form">
+    <label class="field compact-field">
+      <span>Bot Token</span>
+      <input type="text" name="bot_token" placeholder="输入 Bot Token" required>
+    </label>
+    <button type="submit" class="primary-button">保存机器人</button>
+  </form>
+</details>
 {% endblock %}
 
 {% block content %}
-<section class="panel panel-form">
-  <div class="panel-header">
-    <div>
-      <h3>Telegram 机器人配置</h3>
-      <p>这里配置机器人 Token 和发送目标组 ID。保存后，新收到的阿里云消息会直接使用这组参数转发。</p>
+<div class="settings-stack">
+  <section class="panel panel-form">
+    <div class="panel-header">
+      <div>
+        <h3>发送目标设置</h3>
+        <p>这里保留全局发送组 ID。所有已添加的机器人都会把收到的消息发到这个组。</p>
+      </div>
     </div>
-  </div>
 
-  <form method="post" action="/settings" class="settings-grid">
-    <label class="field">
-      <span>Bot Token</span>
-      <input type="text" name="telegram_bot_token" value="{{ runtime_settings.telegram_bot_token }}" placeholder="输入 Telegram bot token">
-    </label>
+    <form method="post" action="/settings" class="settings-grid">
+      <label class="field">
+        <span>群组 ID</span>
+        <input type="text" name="telegram_chat_id" value="{{ runtime_settings.telegram_chat_id }}" placeholder="例如 -1001234567890">
+      </label>
 
-    <label class="field">
-      <span>群组 ID</span>
-      <input type="text" name="telegram_chat_id" value="{{ runtime_settings.telegram_chat_id }}" placeholder="例如 -1001234567890">
-    </label>
+      <div class="form-actions">
+        <button type="submit" class="primary-button">保存系统设置</button>
+      </div>
+    </form>
+  </section>
 
-    <div class="form-actions">
-      <button type="submit" class="primary-button">保存系统设置</button>
+  <section class="panel">
+    <div class="panel-header panel-header-inline">
+      <div>
+        <h3>机器人列表</h3>
+        <p>每一行都是一个可用机器人。新收到的消息会逐个转发到这些机器人。</p>
+      </div>
+      <span class="header-chip">{{ robots|length }} 个机器人</span>
     </div>
-  </form>
-</section>
+
+    <div class="table-wrap">
+      <table class="message-table">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Bot Token</th>
+            <th>添加时间</th>
+            <th>更新时间</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for robot in robots %}
+          <tr>
+            <td class="mono">{{ robot.id }}</td>
+            <td class="mono">{{ robot.masked_bot_token }}</td>
+            <td class="mono">{{ robot.created_at }}</td>
+            <td class="mono">{{ robot.updated_at }}</td>
+          </tr>
+          {% else %}
+          <tr>
+            <td colspan="4" class="empty-state">还没有添加机器人。点击右上角“添加机器人”，输入 Bot Token 后会按行显示在这里。</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
 {% endblock %}

@@ -38,6 +38,13 @@ def init_db() -> None:
                 updated_at TEXT NOT NULL
             );
 
+            CREATE TABLE IF NOT EXISTS robots (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                bot_token TEXT NOT NULL UNIQUE,
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL
+            );
+
             CREATE TABLE IF NOT EXISTS messages (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 capture_id TEXT,
@@ -48,10 +55,20 @@ def init_db() -> None:
                 raw_payload TEXT NOT NULL,
                 telegram_forwarded INTEGER NOT NULL DEFAULT 0,
                 telegram_status TEXT NOT NULL DEFAULT '',
+                forwarded_robot_count INTEGER NOT NULL DEFAULT 0,
                 received_at TEXT NOT NULL
             );
             """
         )
+
+        columns = {
+            row["name"]
+            for row in connection.execute("PRAGMA table_info(messages)").fetchall()
+        }
+        if "forwarded_robot_count" not in columns:
+            connection.execute(
+                "ALTER TABLE messages ADD COLUMN forwarded_robot_count INTEGER NOT NULL DEFAULT 0"
+            )
 
         user = connection.execute("SELECT id FROM users WHERE username = ?", ("admin",)).fetchone()
         if user is None:
@@ -64,10 +81,7 @@ def init_db() -> None:
                 ("admin", hash_password("admin888"), now, now),
             )
 
-        for key, value in (
-            ("telegram_bot_token", settings.telegram_bot_token),
-            ("telegram_chat_id", settings.telegram_chat_id),
-        ):
+        for key, value in (("telegram_chat_id", settings.telegram_chat_id),):
             if value:
                 connection.execute(
                     """
@@ -77,6 +91,31 @@ def init_db() -> None:
                     """,
                     (key, value, _utc_now()),
                 )
+
+        robot_count = connection.execute("SELECT COUNT(*) AS count FROM robots").fetchone()["count"]
+        if robot_count == 0 and settings.telegram_bot_token:
+            now = _utc_now()
+            connection.execute(
+                """
+                INSERT OR IGNORE INTO robots (bot_token, created_at, updated_at)
+                VALUES (?, ?, ?)
+                """,
+                (settings.telegram_bot_token, now, now),
+            )
+
+        legacy_token = connection.execute(
+            "SELECT value FROM system_settings WHERE key = ?",
+            ("telegram_bot_token",),
+        ).fetchone()
+        if legacy_token and legacy_token["value"].strip():
+            now = _utc_now()
+            connection.execute(
+                """
+                INSERT OR IGNORE INTO robots (bot_token, created_at, updated_at)
+                VALUES (?, ?, ?)
+                """,
+                (legacy_token["value"].strip(), now, now),
+            )
 
 
 def authenticate_user(username: str, password: str) -> dict[str, Any] | None:
@@ -112,7 +151,6 @@ def update_user_password(user_id: int, new_password: str) -> None:
 
 def get_runtime_settings() -> dict[str, str]:
     values = {
-        "telegram_bot_token": settings.telegram_bot_token,
         "telegram_chat_id": settings.telegram_chat_id,
     }
 
@@ -125,22 +163,58 @@ def get_runtime_settings() -> dict[str, str]:
     return values
 
 
-def update_runtime_settings(*, telegram_bot_token: str, telegram_chat_id: str) -> None:
+def update_runtime_settings(*, telegram_chat_id: str) -> None:
     with _connect() as connection:
-        for key, value in (
-            ("telegram_bot_token", telegram_bot_token.strip()),
-            ("telegram_chat_id", telegram_chat_id.strip()),
-        ):
-            connection.execute(
-                """
-                INSERT INTO system_settings (key, value, updated_at)
-                VALUES (?, ?, ?)
-                ON CONFLICT(key) DO UPDATE SET
-                    value = excluded.value,
-                    updated_at = excluded.updated_at
-                """,
-                (key, value, _utc_now()),
-            )
+        connection.execute(
+            """
+            INSERT INTO system_settings (key, value, updated_at)
+            VALUES (?, ?, ?)
+            ON CONFLICT(key) DO UPDATE SET
+                value = excluded.value,
+                updated_at = excluded.updated_at
+            """,
+            ("telegram_chat_id", telegram_chat_id.strip(), _utc_now()),
+        )
+
+
+def _mask_token(bot_token: str) -> str:
+    if len(bot_token) <= 12:
+        return bot_token
+    return f"{bot_token[:8]}...{bot_token[-6:]}"
+
+
+def list_robots() -> list[dict[str, Any]]:
+    with _connect() as connection:
+        rows = connection.execute(
+            """
+            SELECT id, bot_token, created_at, updated_at
+            FROM robots
+            ORDER BY id DESC
+            """
+        ).fetchall()
+
+    items = []
+    for row in rows:
+        item = dict(row)
+        item["masked_bot_token"] = _mask_token(item["bot_token"])
+        items.append(item)
+    return items
+
+
+def add_robot(bot_token: str) -> None:
+    cleaned = bot_token.strip()
+    if not cleaned:
+        return
+
+    with _connect() as connection:
+        now = _utc_now()
+        connection.execute(
+            """
+            INSERT OR IGNORE INTO robots (bot_token, created_at, updated_at)
+            VALUES (?, ?, ?)
+            """,
+            (cleaned, now, now),
+        )
 
 
 def add_message(
@@ -153,6 +227,7 @@ def add_message(
     raw_payload: dict[str, Any],
     telegram_forwarded: bool,
     telegram_status: str,
+    forwarded_robot_count: int,
     received_at: str,
 ) -> None:
     with _connect() as connection:
@@ -167,9 +242,10 @@ def add_message(
                 raw_payload,
                 telegram_forwarded,
                 telegram_status,
+                forwarded_robot_count,
                 received_at
             )
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 capture_id,
@@ -180,6 +256,7 @@ def add_message(
                 json.dumps(raw_payload, ensure_ascii=False),
                 1 if telegram_forwarded else 0,
                 telegram_status,
+                forwarded_robot_count,
                 received_at,
             ),
         )
@@ -198,6 +275,7 @@ def list_messages(limit: int = 200) -> list[dict[str, Any]]:
                 verification_code,
                 telegram_forwarded,
                 telegram_status,
+                forwarded_robot_count,
                 received_at
             FROM messages
             ORDER BY id DESC

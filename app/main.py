@@ -11,8 +11,10 @@ from starlette.middleware.sessions import SessionMiddleware
 
 from .config import settings
 from .db import (
+    add_robot,
     add_message,
     authenticate_user,
+    list_robots,
     get_runtime_settings,
     get_user_by_id,
     init_db,
@@ -195,6 +197,7 @@ async def settings_page(request: Request) -> Response:
             "settings",
             current_user=user,
             runtime_settings=runtime_settings,
+            robots=list_robots(),
         ),
     )
 
@@ -205,10 +208,25 @@ async def settings_submit(request: Request) -> Response:
         return _redirect("/login")
     form = await request.form()
     update_runtime_settings(
-        telegram_bot_token=str(form.get("telegram_bot_token", "")),
         telegram_chat_id=str(form.get("telegram_chat_id", "")),
     )
     _set_flash(request, "success", "系统设置已保存，新的机器人配置会立刻生效。")
+    return _redirect("/settings")
+
+
+@app.post("/settings/robots")
+async def settings_add_robot(request: Request) -> Response:
+    if _require_user(request) is None:
+        return _redirect("/login")
+
+    form = await request.form()
+    bot_token = str(form.get("bot_token", "")).strip()
+    if not bot_token:
+        _set_flash(request, "error", "请输入 Bot Token。")
+        return _redirect("/settings")
+
+    add_robot(bot_token)
+    _set_flash(request, "success", "机器人已添加，现在会按行显示在列表里。")
     return _redirect("/settings")
 
 
@@ -290,12 +308,33 @@ async def receive_aliyun_webhook(request: Request, rest_of_path: str = "") -> JS
     message_text, msgtype = extract_message_text(body_json, body_text)
     verification_code = extract_verification_code(message_text) or capture.get("verification_code", "")
     runtime_settings = get_runtime_settings()
+    robots = list_robots()
+    chat_id = runtime_settings.get("telegram_chat_id", "")
+
+    success_count = 0
+    total_count = len(robots)
+    status_parts: list[str] = []
+
     if message_text.strip():
-        forwarded, forward_status = send_telegram_message(
-            bot_token=runtime_settings.get("telegram_bot_token", ""),
-            chat_id=runtime_settings.get("telegram_chat_id", ""),
-            text=message_text,
-        )
+        if total_count == 0:
+            forwarded, forward_status = False, "No robots configured"
+        elif not chat_id:
+            forwarded, forward_status = False, "Chat ID is not configured"
+        else:
+            for robot in robots:
+                success, status = send_telegram_message(
+                    bot_token=robot["bot_token"],
+                    chat_id=chat_id,
+                    text=message_text,
+                )
+                if success:
+                    success_count += 1
+                status_parts.append(f'{robot["masked_bot_token"]}: {status}')
+
+            forwarded = success_count == total_count and total_count > 0
+            forward_status = f"{success_count}/{total_count} succeeded"
+            if status_parts:
+                forward_status = f'{forward_status}; ' + " | ".join(status_parts)
     else:
         forwarded, forward_status = False, "Skipped empty payload"
 
@@ -308,6 +347,7 @@ async def receive_aliyun_webhook(request: Request, rest_of_path: str = "") -> JS
         raw_payload=capture,
         telegram_forwarded=forwarded,
         telegram_status=forward_status,
+        forwarded_robot_count=success_count,
         received_at=capture["received_at"],
     )
 
