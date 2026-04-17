@@ -3,8 +3,8 @@ set -euo pipefail
 
 REPO_URL="${REPO_URL:-}"
 REPO_REF="${REPO_REF:-main}"
-APP_DIR="${APP_DIR:-/opt/telegram-alert-bot}"
-SERVICE_NAME="${SERVICE_NAME:-telegram-alert-bot}"
+APP_DIR="${APP_DIR:-/opt/telegram-alert}"
+SERVICE_NAME="${SERVICE_NAME:-telegram-alert}"
 APP_PORT="${APP_PORT:-8002}"
 PYTHON_BIN="${PYTHON_BIN:-python3}"
 

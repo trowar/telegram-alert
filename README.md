@@ -21,7 +21,7 @@
 ## 项目结构
 
 ```text
-telegram-alert-bot/
+telegram-alert/
   app/
   deploy/
     install.sh
@@ -36,12 +36,12 @@ telegram-alert-bot/
 
 ## 一键安装
 
-适用于 Ubuntu / Debian 服务器，默认安装到 `/opt/telegram-alert-bot`，默认端口 `8002`。
+适用于 Ubuntu / Debian 服务器，默认安装到 `/opt/telegram-alert`，默认端口 `8002`。
 
 先把下面这条命令里的 GitHub 用户名替换成你自己的仓库地址：
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/trowar/telegram-alert-bot/main/deploy/install.sh | REPO_URL=https://github.com/trowar/telegram-alert-bot.git bash
+curl -fsSL https://raw.githubusercontent.com/trowar/telegram-alert/main/deploy/install.sh | REPO_URL=https://github.com/trowar/telegram-alert.git bash
 ```
 
 安装脚本会自动完成这些事情：
@@ -59,16 +59,16 @@ curl -fsSL https://raw.githubusercontent.com/trowar/telegram-alert-bot/main/depl
 安装完成后常用命令：
 
 ```bash
-systemctl status telegram-alert-bot
-systemctl restart telegram-alert-bot
-journalctl -u telegram-alert-bot -f
+systemctl status telegram-alert
+systemctl restart telegram-alert
+journalctl -u telegram-alert -f
 ```
 
 ## 手动部署
 
 ```bash
-git clone https://github.com/trowar/telegram-alert-bot.git
-cd telegram-alert-bot
+git clone https://github.com/trowar/telegram-alert.git
+cd telegram-alert
 python3 -m venv .venv
 . .venv/bin/activate
 pip install -r requirements.txt
@@ -133,8 +133,8 @@ TELEGRAM_CHAT_ID=
 ## Docker 运行
 
 ```bash
-docker build -t telegram-alert-bot .
-docker run --rm -p 8002:8000 --env-file .env telegram-alert-bot
+docker build -t telegram-alert .
+docker run --rm -p 8002:8000 --env-file .env telegram-alert
 ```
 
 ## API 路由
@@ -163,7 +163,7 @@ docker run --rm -p 8002:8000 --env-file .env telegram-alert-bot
 如果你本地已经初始化了 Git，但还没有远程仓库，可以这样推送：
 
 ```bash
-git remote add origin https://github.com/trowar/telegram-alert-bot.git
+git remote add origin https://github.com/trowar/telegram-alert.git
 git branch -M main
 git add .
 git commit -m "feat: init telegram alert bot"
