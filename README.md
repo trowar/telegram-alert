@@ -53,6 +53,18 @@ Then edit `.env`:
 - `DEBUG_TOKEN`: token for reading debug endpoints
 - `CAPTURE_DIR`: local directory for saved request payloads
 
+If you want to keep Telegram settings ready for the next step, create:
+
+```powershell
+New-Item -ItemType Directory -Force .config
+Copy-Item .config/runtime.env.example .config/runtime.env
+```
+
+Then edit `.config/runtime.env`:
+
+- `TELEGRAM_BOT_TOKEN`: Telegram bot token
+- `TELEGRAM_CHAT_ID`: target group, channel, or user chat id
+
 4. Run the service:
 
 ```powershell
