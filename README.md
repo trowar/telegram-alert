@@ -1,10 +1,10 @@
 # Telegram告警机器人
 
-一个用于接收阿里云机器人 webhook、保存消息、转发到 Telegram、并提供后台管理界面的轻量项目。
+一个用户提供webhook服务的中间件 可以将其他支持webhook的告警信息通过它转发到telegram到联系人或者群
 
 ## 功能说明
 
-- 接收阿里云机器人 webhook 消息
+- 接收 webhook 消息
 - 自动保存消息到本地数据库
 - 支持按机器人短链接把不同 webhook 分发到不同 Telegram 机器人
 - 支持一个 Bot Token 绑定多个群组 ID
